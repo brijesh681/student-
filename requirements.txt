@@ -1,0 +1,5 @@
+Django==4.2.20
+google_api_python_client==2.169.0
+openpyxl==3.1.5
+protobuf==6.30.2
+python-decouple==3.8

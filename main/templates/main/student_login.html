@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap CSS (via CDN) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body, html {
+            height: 100%;
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+
+<div class="d-flex align-items-center justify-content-center vh-100">
+    <div class="card shadow-lg p-4" style="max-width: 450px; width: 100%;">
+        <div class="card-body">
+            <h3 class="card-title text-center mb-4 text-primary">🎓 Student Login</h3>
+
+            <form method="POST" id="student-login-form" action="{% url 'student_login' %}">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="roll_no" class="form-label">Roll Number</label>
+                    <input type="text" id="roll_no" name="roll_no" class="form-control" placeholder="Enter your Roll Number" required>
+                    <div id="roll_no_warning" class="form-text text-danger" style="display:none;">❌ Invalid Roll Number</div>
+                </div>
+
+                <div class="mb-3">
+                    <div id="student_name" class="form-text text-success fw-semibold" style="display:none;"></div>
+                </div>
+
+                <div class="mb-3" id="email_div" style="display:none;">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="Enter your Email">
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" id="submit_button" style="display:none;">Login</button>
+
+                <div id="loading" class="text-center mt-3" style="display:none;">
+                    <img src="https://i.stack.imgur.com/ATB3o.gif" alt="Loading..." width="40">
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery and Bootstrap JS (via CDN) -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    let timer;
+
+    $('#roll_no').on('input', function() {
+        clearTimeout(timer);
+
+        const roll_no = $(this).val().trim();
+
+        if (roll_no === '') {
+            $('#roll_no_warning').hide();
+            $('#student_name').hide();
+            $('#email_div').hide();
+            $('#submit_button').hide();
+            return;
+        }
+
+        timer = setTimeout(function() {
+            $('#loading').show();
+
+            $.ajax({
+                url: "{% url 'validate_roll_no' %}",
+                data: { 'roll_no': roll_no },
+                dataType: 'json',
+                success: function(response) {
+                    if (response.exists) {
+                        $('#roll_no_warning').hide();
+                        $('#student_name').text('✅ Student Name: ' + response.name).show();
+
+                        if (response.has_email) {
+                            $('#email_div').hide();
+                            $('#email').prop('required', false);
+                        } else {
+                            $('#email_div').show();
+                            $('#email').prop('required', true);
+                        }
+
+                        $('#submit_button').show();
+                    } else {
+                        $('#roll_no_warning').show();
+                        $('#student_name').hide();
+                        $('#email_div').hide();
+                        $('#submit_button').hide();
+                    }
+                },
+                complete: function() {
+                    $('#loading').hide();
+                }
+            });
+
+        }, 500);
+    });
+});
+</script>
+
+</body>
+</html>

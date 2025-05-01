@@ -1,0 +1,95 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+from django.utils import timezone
+
+
+# 1. Custom User model (Admin/Teacher login)
+class User(AbstractUser):
+    email = models.EmailField(unique=True)
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["username"]  # email will be used as username
+
+    def __str__(self):
+        return self.email
+
+
+class Batch(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+# 2. Student model
+class Student(models.Model):
+    roll_no = models.CharField(max_length=20, unique=True)
+    name = models.CharField(max_length=100)
+    email = models.EmailField(blank=True)
+    batch = models.ForeignKey(Batch, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.roll_no} - {self.name}"
+
+
+# 3. SubjectMaster model (subject list)
+class SubjectMaster(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+# 4. StudentSubject model (student ka subject + PDF)
+class StudentSubject(models.Model):
+    student = models.ForeignKey(
+        Student, related_name="student_subjects", on_delete=models.CASCADE
+    )
+    subject = models.ForeignKey(SubjectMaster, on_delete=models.CASCADE)
+    pdf = models.FileField(upload_to="subject_pdfs/", blank=True, null=True)
+    pdf_url = models.URLField(blank=True, null=True)
+    drive_file_id = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.student.roll_no} - {self.subject.name}"
+
+
+# models.py
+
+from datetime import timedelta
+
+from django.db import models
+from django.utils import timezone
+
+
+class OTPVerification(models.Model):
+    student = models.ForeignKey("Student", on_delete=models.CASCADE)
+    otp = models.IntegerField()
+    generated_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(null=True)
+
+    def __str__(self):
+        return f"OTP for {self.student.roll_no}"
+
+    def is_expired(self):
+        return timezone.now() > self.expires_at
+
+    def generate_expiration(self):
+        self.expires_at = self.generated_at + timedelta(
+            minutes=30
+        )  # OTP expires in 5 minutes
+        self.save()
+
+
+class EmailList(models.Model):
+    email = models.EmailField(unique=True)  # Store unique email addresses
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )  # Timestamp of when the email was added
+
+    def __str__(self):
+        return self.email
+
+    class Meta:
+        verbose_name = "Email List"
+        verbose_name_plural = "Email Lists"

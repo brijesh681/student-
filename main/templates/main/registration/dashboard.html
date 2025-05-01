@@ -1,0 +1,251 @@
+{% extends 'main/base2.html' %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<style>
+    #subjectTable tbody tr:nth-child(odd) { background-color: #FFFFFF; }
+    #subjectTable tbody tr:nth-child(even) { background-color: #F9F9F9; }
+
+    .dataTables_filter { margin-bottom: 25px; }
+
+    .table-bordered {
+        border: 1px solid #e3e6ec;
+        border-radius: 5px;
+    }
+
+    table.dataTable { box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
+
+    table.table-bordered.dataTable th,
+    table.table-bordered.dataTable td {
+        border-left-width: 1px;
+        padding: 10px 18px;
+    }
+    .add-email-btn-container {
+        position: fixed;
+        top: 70px;
+        right: 20px;
+        z-index: 1050;
+    }
+    table.dataTable thead th {
+        padding: 12px 18px;
+        border-bottom: 1px solid #111;
+    }
+
+    table.table-bordered.dataTable tbody tr:hover {
+        background-color: #f0f8ff;
+    }
+
+    .container.mt-3.mb-4 {
+        margin-top: 10px;
+        margin-bottom: 20px;
+    }
+
+    .btn-primary:hover, .btn-success:hover { opacity: 0.9; }
+    .btn-success { background-color: #28a745; border-color: #28a745; }
+    .btn-danger { background-color: #dc3545; border-color: #dc3545; }
+    .btn-primary { background-color: #0061F3; border-color: #0061F3; }
+
+    .card {
+        box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .subject-list-container {
+        margin-top: 70px;
+        padding-top: 25px;
+    }
+</style>
+
+<div class="container mt-3 mb-4">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <label for="batchFilter" class="form-label">Filter by Batch</label>
+        <select id="batchFilter" class="form-select">
+            <option value="">All Batches</option>
+            {% for batch in batches %}
+                <option value="{{ batch }}">{{ batch }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label for="subjectFilter" class="form-label">Filter by Subject</label>
+        <select id="subjectFilter" class="form-select">
+            <option value="">All Subjects</option>
+            {% for subject in subjects %}
+                <option value="{{ subject.name }}">{{ subject.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<!-- Card with Subject Table and DataTables -->
+<div class="card shadow-sm mb-5">
+    <div class="card-header">
+        <div class="p-2">Subject Assignments</div>
+    </div>
+    <div class="card-body">
+        <div id="subjectList">
+            <table class="table table-bordered table-striped align-middle text-center" id="subjectTable">
+                <thead >
+                    <tr>
+                        <th style="text-align: center;color:#0061F3;">Roll No</th>
+                        <th style="text-align: center;color:#0061F3;">Name</th>
+                        <th style="text-align: center;color:#0061F3;">Batch</th>
+                        <th style="text-align: center;color:#0061F3;">Subject</th>
+                        <th style="text-align: center;color:#0061F3;">PDF</th>
+                        <th style="text-align: center;color:#0061F3;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in student_subjects %}
+                    <tr>
+                        <td>{{ item.student.roll_no }}</td>
+                        <td>{{ item.student.name }}</td>
+                        <td>{{ item.student.batch }}</td>
+                        <td>{{ item.subject.name }}</td>
+                        <td>
+                            {% if item.pdf_url %}
+                                <a href="{{ item.pdf_url }}" target="_blank">
+                                    <img src="{% static 'images/sheet.png' %}" alt="PDF" style="width: 30px; height: 30px; margin-right: 5px;"/><i class="fa fa-eye"></i>
+                                </a>
+                            {% else %}
+                                <span class="text-muted">
+                                    <img src="{% static 'images/documents.png' %}" style="width: 30px; height: 30px; margin-right: 5px;"/>
+                                </span>
+                                <!-- Add PDF Upload Button -->
+                                <a href="#uploadModal" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal{{ item.id }}"><i class="fa fa-plus"></i>&nbsp;Upload PDF</a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'delete_pdf' item.id %}" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">No records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- PDF Upload Modal -->
+{% for item in student_subjects %}
+<div class="modal fade" id="uploadModal{{ item.id }}" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="uploadModalLabel">Upload PDF for {{ item.student.name }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST" enctype="multipart/form-data" action="{% url 'upload_pdf' item.id %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="pdfFile" class="form-label">Choose PDF</label>
+            <input type="file" name="pdf" class="form-control" id="pdfFile" accept="application/pdf" required>
+          </div>
+          <div class="d-flex justify-content-center">
+            <button type="submit" class="btn btn-primary">Upload</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize DataTable
+    $(document).ready(function() {
+        $('#subjectTable').DataTable({
+            "paging": true,
+            "searching": true,
+            "ordering": true,
+            "responsive": true,
+            "pageLength": 10, // Number of records per page
+            "language": {
+                "searchPlaceholder": "Search records...",
+                "search": ""
+            }
+        });
+    });
+
+    // AJAX filter for Batch and Subject
+    $('#batchFilter, #subjectFilter').on('change', function () {
+        const batch = $('#batchFilter').val();
+        const subject = $('#subjectFilter').val();
+
+        $.ajax({
+            url: "{% url 'filter_subjects' %}",
+            data: {
+                batch: batch,
+                subject: subject
+            },
+            success: function (data) {
+                $('#subjectList').html(data.html);
+                // Reinitialize DataTable after content update
+                $('#subjectTable').DataTable().destroy();
+                $('#subjectTable').DataTable({
+                    "paging": true,
+                    "searching": true,
+                    "ordering": true,
+                    "responsive": true,
+                    "pageLength": 10
+                });
+            },
+            error: function () {
+                alert("Failed to fetch filtered data.");
+            }
+        });
+    });
+    $(document).ready(function() {
+    $('#batchFilter, #subjectFilter').select2({
+        width: '100%',
+        placeholder: "Select an option",
+        allowClear: true
+    });
+});
+</script>
+
+<style>
+    .student-select, .subject-select {
+        height: 45px; /* Increase the height of the select inputs */
+    }
+
+    /* Increase the height of the Select2 dropdown */
+    .select2-container--default .select2-selection--single {
+        height: 45px !important;  /* Adjust the selection box height */
+        line-height: 45px !important;  /* Vertically center the text */
+    }
+
+    /* Increase the height of the Select2 dropdown items */
+    .select2-results__option {
+        padding: 10px !important;  /* Increase the height of each dropdown option */
+    }
+
+    /* Adjust the overall Select2 container if needed */
+    .select2-container {
+        width: 100% !important;  /* Ensure it takes full width of its container */
+    }
+</style>
+{% endblock %}

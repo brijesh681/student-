@@ -1,0 +1,44 @@
+{% load static %}
+
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Roll No</th>
+            <th>Name</th>
+            <th>Batch</th>
+            <th>Subject</th>
+            <th>PDF</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in student_subjects %}
+        <tr>
+            <td>{{ item.student.roll_no }}</td>
+            <td>{{ item.student.name }}</td>
+            <td>{{ item.student.batch }}</td>
+            <td>{{ item.subject.name }}</td>
+            <td>
+                {% if item.pdf %}
+                    <a href="{{ item.pdf.url }}" target="_blank" >
+                        <img src="{% static 'images/sheet.png' %}" alt="PDF" style="width: 30px; height: 30px; margin-right: 5px;"/><i class="fa fa-eye"></i>
+                    </a>
+                {% else %}
+                    <span class="text-muted">
+                        <img src="{% static 'images/documents.png' %}" style="width: 30px; height: 30px; margin-right: 5px;"/>
+                    </span>
+                    <!-- Add PDF Upload Button -->
+                    <a href="#uploadModal" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal{{ item.id }}"><i class="fa fa-plus"></i>&nbsp;Upload PDF</a>
+                {% endif %}
+            </td>
+            <td>
+                <a href="{% url 'delete_pdf' item.id %}" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6" class="text-center">No records found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

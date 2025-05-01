@@ -1,0 +1,1167 @@
+import csv
+import os
+import tempfile
+import openpyxl
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.mail import EmailMessage
+from django.core.validators import validate_email
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import get_template, render_to_string
+from django.utils.timezone import now
+from google.oauth2 import service_account
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
+from .forms import *
+from .forms import UserRegisterForm
+from .models import *
+from .models import Batch, OTPVerification, Student, StudentSubject
+from .utils import send_otp_email
+User = get_user_model()
+# Your credentials JSON file path
+
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SERVICE_ACCOUNT_FILE = os.path.join(BASE_DIR, "config/credentials.json")
+SCOPES = ["https://www.googleapis.com/auth/drive.file"]
+
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["username", "email"]  # Add more fields if needed
+        widgets = {
+            "username": forms.TextInput(attrs={"class": "form-control rounded-pill"}),
+            "email": forms.EmailInput(attrs={"class": "form-control rounded-pill"}),
+        }
+
+
+@login_required
+def profile_view(request):
+    user = request.user
+    if request.method == "POST":
+        form = ProfileForm(request.POST, instance=user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Profile updated successfully.")
+            return redirect("profile")
+        else:
+            messages.error(request, "Please correct the errors below.")
+    else:
+        form = ProfileForm(instance=user)
+
+    return render(request, "main/profile.html", {"form": form})
+
+
+def validate_email_backend(email):
+    try:
+        validate_email(email)  # Email format validation
+        return True
+    except ValidationError:
+        return False
+
+
+def login_view(request):
+    if request.method == "POST":
+        # Handle POST request (login logic)
+        email = request.POST["email"]
+        password = request.POST["password"]
+        user = authenticate(request, username=email, password=password)
+        if user is not None:
+            login(request, user)
+            return JsonResponse({"success": True, "redirect_url": "/dashboard/"})
+        else:
+            return JsonResponse({"success": False, "error": "Invalid credentials"})
+    # Handle GET request (render login form)
+    return render(request, "main/registration/login.html")
+
+
+# views.py
+from django.contrib.auth import views as auth_views
+
+
+class CustomPasswordResetView(auth_views.PasswordResetView):
+    template_name = "main/registration/forgot_password.html"
+    email_template_name = "main/registration/password_reset_email.html"
+    subject_template_name = "main/registration/password_reset_subject.txt"
+    success_url = "/password_reset/done/"
+
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+
+class CustomPasswordResetDoneView(auth_views.PasswordResetDoneView):
+    template_name = "main/registration/password_reset_done.html"
+
+
+class CustomPasswordResetConfirmView(auth_views.PasswordResetConfirmView):
+    template_name = "main/registration/password_reset_confirm.html"
+    success_url = "/reset/done/"  # Redirect after successful password reset.
+
+
+class CustomPasswordResetCompleteView(auth_views.PasswordResetCompleteView):
+    template_name = "main/registration/password_reset_complete.html"
+
+
+# Register
+def register_view(request):
+    if request.method == "POST":
+        form = UserRegisterForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data.get("email")
+            if validate_email_backend(email):  # assuming you have this function
+                if not EmailList.objects.filter(email=email).exists():
+                    messages.error(
+                        request,
+                        "You are not authorized to register. Please contact the admin.",
+                    )
+                else:
+                    form.save()
+                    messages.success(request, "Account created successfully!")
+                    return redirect("login")
+            else:
+                messages.error(request, "Invalid email address.")
+    else:
+        form = UserRegisterForm()
+
+    return render(request, "main/registration/register.html", {"form": form})
+
+
+# Logout
+def logout_view(request):
+    logout(request)
+    return redirect("login")
+
+
+# Dashboard
+@login_required
+def dashboard(request):
+    subjects = SubjectMaster.objects.all()
+    batches = Batch.objects.all()
+    selected_subject = request.GET.get("subject")
+    selected_batch = request.GET.get("batch")
+
+    student_subjects = StudentSubject.objects.select_related("student", "subject")
+
+    if selected_subject:
+        student_subjects = student_subjects.filter(subject__name=selected_subject)
+    if selected_batch:
+        student_subjects = student_subjects.filter(student__batch=selected_batch)
+    return render(
+        request,
+        "main/registration/dashboard.html",
+        {
+            "subjects": subjects,
+            "batches": batches,
+            "student_subjects": student_subjects,
+            "selected_subject": selected_subject,
+            "selected_batch": selected_batch,
+        },
+    )
+
+
+def student_login(request):
+    if request.method == "POST":
+        roll_no = request.POST.get("roll_no")
+        email = request.POST.get("email")
+        student = Student.objects.filter(roll_no=roll_no).first()
+        if student:
+            # Only update email if it's empty or None
+            if not student.email:
+                # Send OTP email to the student (implement this later)
+                if validate_email_backend(email):
+                    # Email is valid
+                    # Save student email in DB
+                    student.email = email
+                    student.save()
+                    send_otp_email(
+                        student
+                    )  # Send OTP when the verification page is opened
+                    return render(request, "main/otp_verification.html")
+                else:
+                    # Email is not valid
+                    return render(
+                        request, "main/student_login.html", {"error": "Invalid Email"}
+                    )
+            send_otp_email(student)  # Send OTP when the verification page is opened
+            return redirect(
+                "otp_verification", roll_no=student.roll_no
+            )  # return render(request, 'main/otp_verification.html')
+    return render(request, "main/student_login.html")
+
+
+def validate_roll_no(request):
+    roll_no = request.GET.get("roll_no")
+    student = Student.objects.filter(roll_no=roll_no).first()
+    if student:
+        return JsonResponse(
+            {"exists": True, "name": student.name, "has_email": bool(student.email)}
+        )
+    else:
+        return JsonResponse({"exists": False})
+
+
+def otp_verification(request, roll_no):
+    student = get_object_or_404(Student, roll_no=roll_no)
+
+    if request.method == "POST":
+        entered_otp = request.POST.get("otp")
+        otp_obj = (
+            OTPVerification.objects.filter(student=student)
+            .order_by("-generated_at")
+            .first()
+        )
+
+        if otp_obj and not otp_obj.is_expired() and str(otp_obj.otp) == entered_otp:
+            # OTP is valid
+            subjects = StudentSubject.objects.filter(student=student).select_related(
+                "subject"
+            )
+            return render(
+                request,
+                "main/student_dashboard.html",
+                {"student": student, "subjects": subjects},
+            )
+        else:
+            return render(
+                request,
+                "main/otp_verification.html",
+                {"roll_no": roll_no, "error": "Invalid or expired OTP."},
+            )
+
+    return render(request, "main/otp_verification.html", {"roll_no": roll_no})
+
+
+def student_dashboard(request, roll_no):
+    student = get_object_or_404(Student, roll_no=roll_no)
+    if request.method == "GET":
+        otp_obj = (
+            OTPVerification.objects.filter(student=student)
+            .order_by("-generated_at")
+            .first()
+        )
+        if otp_obj and not otp_obj.is_expired():
+            # OTP is valid
+            subjects = StudentSubject.objects.filter(student=student).select_related(
+                "subject"
+            )
+            return render(
+                request,
+                "main/student_dashboard.html",
+                {"student": student, "subjects": subjects},
+            )
+        else:
+            return render(
+                request,
+                "main/student_login.html",
+                {"roll_no": roll_no, "error": "expired Session."},
+            )
+
+
+def resend_otp(request, roll_no):
+    student = get_object_or_404(Student, roll_no=roll_no)
+    send_otp_email(student)
+    return render(
+        request,
+        "main/otp_verification.html",
+        {"roll_no": roll_no, "message": "A new OTP has been sent to your email."},
+    )
+
+
+def student_logout(request, roll_no):
+    student = Student.objects.filter(roll_no=roll_no).first()
+    if student:
+        # Delete all OTPs for this student
+        OTPVerification.objects.filter(student=student).delete()
+    # Redirect to login page (or wherever you want)
+    return redirect("student_login")
+
+
+def home(request):
+    # If the user is logged in and verified, render the home page
+    return render(request, "main/home.html")
+
+
+from django.http import JsonResponse
+from django.template.loader import render_to_string
+
+
+def filter_subjects(request):
+    batch = request.GET.get("batch")
+    subject = request.GET.get("subject")
+
+    student_subjects = StudentSubject.objects.all()
+
+    if batch:
+        student_subjects = student_subjects.filter(student__batch__name=batch)
+    if subject:
+        student_subjects = student_subjects.filter(subject__name=subject)
+
+    html = render_to_string(
+        "main/subject_list.html", {"student_subjects": student_subjects}
+    )
+    return JsonResponse({"html": html})
+
+
+def delete_pdf(request, id):
+    subject_pdf = get_object_or_404(StudentSubject, id=id)
+
+    if subject_pdf.pdf:
+        # Delete file from Google Drive if it exists
+        if subject_pdf.drive_file_id:
+            try:
+                credentials = service_account.Credentials.from_service_account_file(
+                    SERVICE_ACCOUNT_FILE, scopes=SCOPES
+                )
+                service = build("drive", "v3", credentials=credentials)
+                service.files().delete(fileId=subject_pdf.drive_file_id).execute()
+                messages.success(request, "PDF deleted from Google Drive successfully!")
+            except Exception as e:
+                messages.warning(request, f"Could not delete PDF from Drive: {e}")
+
+        # Delete file from storage
+        subject_pdf.pdf_url = None  # Clear the file field
+        subject_pdf.save()
+
+        messages.success(request, "PDF deleted successfully!")
+    else:
+        messages.warning(request, "No PDF found to delete.")
+
+    return redirect("dashboard")
+
+
+# def upload_pdf(request, student_subject_id):
+#     # Get the StudentSubject object based on the provided ID
+#     student_subject = get_object_or_404(StudentSubject, id=student_subject_id)
+
+#     # Handle the form submission for the PDF upload
+#     if request.method == 'POST' and request.FILES['pdf']:
+#         student_subject.pdf = request.FILES['pdf']  # Save the uploaded file to the pdf field
+#         student_subject.save()  # Save the model instance
+#         return redirect('dashboard')  # Redirect to the dashboard or another appropriate page
+
+#     # If no file is uploaded, return an error or redirect
+#     return HttpResponse('No file uploaded', status=400)
+
+
+def student_profile(request, roll_no):
+    student = get_object_or_404(Student, roll_no=roll_no)
+    # You can also get any related information, like the subjects the student is enrolled in
+    subjects = StudentSubject.objects.filter(student=student).select_related("subject")
+    otp_obj = (
+        OTPVerification.objects.filter(student=student)
+        .order_by("-generated_at")
+        .first()
+    )
+    if otp_obj and not otp_obj.is_expired():
+        # OTP is valid
+        subjects = StudentSubject.objects.filter(student=student).select_related(
+            "subject"
+        )
+        return render(
+            request,
+            "main/student_profile.html",
+            {
+                "student": student,
+                "subjects": subjects,
+            },
+        )
+    else:
+        return render(
+            request,
+            "main/student_login.html",
+            {"roll_no": roll_no, "error": "expired Session."},
+        )
+
+
+def email_list(request):
+    form = EmailForm()
+    if request.method == "POST":
+        form = EmailForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Email added successfully!")
+            return redirect("email_list")  # Use your actual URL name here
+        else:
+            messages.warning(request, "Enter Valid Email or Email already exist .")
+            return redirect("email_list")  # Use your actual URL name here
+
+    emails = EmailList.objects.all()
+    return render(request, "main/email_list.html", {"form": form, "emails": emails})
+
+
+def delete_email(request, email_id):
+    email = get_object_or_404(EmailList, pk=email_id)
+    email.delete()
+    messages.success(request, "Email deleted successfully!")
+    return redirect("email_list")
+
+
+def add_subject(request):
+    if request.method == "POST":
+        form = SubjectMasterForm(request.POST)
+        if form.is_valid():
+            # Save the subject to the database
+            form.save()
+            messages.success(request, "Subject added successfully.")
+            return redirect("subject_list")  # Redirect to the subject list view
+        else:
+            messages.warning(request, "Enter Valid Subject or Subject already exist .")
+            return redirect("subject_list")  # Redirect to the subject list view
+    else:
+        form = SubjectMasterForm()
+
+    subjects = SubjectMaster.objects.all()
+    return render(
+        request, "main/subject_list_add.html", {"form": form, "subjects": subjects}
+    )
+
+
+def delete_subject(request, id):
+    # Get the subject or return 404 if not found
+    subject = get_object_or_404(SubjectMaster, id=id)
+
+    # Delete the subject
+    subject.delete()
+
+    # Show success message
+    messages.success(request, "Subject deleted successfully.")
+
+    # Redirect to the subject list page
+    return redirect("subject_list")
+
+
+def batch_list_and_add(request):
+    if request.method == "POST":
+        form = BatchForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Batch added successfully!")
+            return redirect(
+                "batch_list_and_add"
+            )  # Redirect to itself after form submission
+        else:
+            messages.warning(request, "Enter Valid Batch or Batch already exist .")
+            return redirect(
+                "batch_list_and_add"
+            )  # Redirect to itself after form submission
+    else:
+        form = BatchForm()
+
+    batches = Batch.objects.all()
+    return render(
+        request, "main/batch_list_and_add.html", {"form": form, "batches": batches}
+    )
+
+
+def delete_batch(request, batch_id):
+    # Fetch the batch object
+    batch = get_object_or_404(Batch, id=batch_id)
+
+    # Check if the user is authorized to delete the batch
+    if request.user.is_authenticated and request.user.is_staff:
+        batch.delete()
+        messages.success(request, "Batch deleted successfully.")
+    else:
+        messages.warning(request, "You are not authorized to perform this action.")
+
+    # Redirect to the batch list page
+    return redirect("batch_list_and_add")
+
+
+def student_list_add_view(request):
+    form = StudentForm()
+    if request.method == "POST":
+        form = StudentForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Student added successfully!")
+            return redirect("student_list_add")
+        else:
+            messages.error(request, "Failed to add student. Please check the form.")
+
+    students = Student.objects.select_related("batch").all().order_by("created_at")
+    context = {
+        "form": form,
+        "students": students,
+    }
+    return render(request, "main/student_list_add.html", context)
+
+
+def delete_student(request, pk):
+    student = get_object_or_404(Student, pk=pk)
+    student.delete()
+    messages.success(request, "Student deleted successfully.")
+    return redirect("student_list_add")
+
+
+def edit_student(request, pk):
+    student = get_object_or_404(Student, pk=pk)
+    if request.method == "POST":
+        form = StudentForm(request.POST, instance=student)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Student updated successfully.")
+            return redirect("student_list_add")  # or your student list view name
+    else:
+        form = StudentForm(instance=student)
+    return render(request, "main/edit_student.html", {"form": form, "student": student})
+
+
+def is_valid_email(email):
+    try:
+        validate_email(email)
+        return True
+    except ValidationError:
+        return False
+
+
+def send_upload_report(use_for,errors, user_name, to_email, path):
+    from_email = settings.EMAIL_HOST_USER
+    if errors:
+        message = get_template("main/error_email.html").render(
+            {
+                "errors": errors,
+                "type": f'{use_for} Upload',
+                "name": user_name,
+            }
+        )
+        subject = f"{use_for} Upload - Errors Found"
+    else:
+        message = f"All {use_for} uploaded successfully."
+        subject = f"{use_for} Upload - Success"
+
+    mail = EmailMessage(
+        subject=subject,
+        body=message,
+        from_email=from_email,
+        to=[to_email],
+    )
+    mail.content_subtype = "html"
+    if errors:
+        mail.attach_file(path)
+    mail.send()
+
+
+from .models import Batch, Student, StudentSubject, SubjectMaster
+
+
+def upload_students(request):
+    if request.method == "POST" and request.FILES.get("excel_file"):
+        excel_file = request.FILES["excel_file"]
+        wb = openpyxl.load_workbook(excel_file)
+        sheet = wb.active
+
+        errors = []
+        success_count = 0
+        timestamp = str(int(now().timestamp()))
+        error_csv_path = os.path.join(
+            settings.MEDIA_ROOT, f"uploads/student_errors_{timestamp}.csv"
+        )
+
+        for i, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
+            roll_no, name, email, batch_name = row[:4]
+
+            if not all([roll_no, name, batch_name]):
+                errors.append(
+                    {"row": i, "remark": "Fail", "reason": "Missing required fields"}
+                )
+                continue
+
+            batch = Batch.objects.filter(name=batch_name.strip()).first()
+            if not batch:
+                errors.append(
+                    {
+                        "row": i,
+                        "remark": "Fail",
+                        "reason": f'Batch "{batch_name}" does not exist',
+                    }
+                )
+                continue
+            if email:
+                if not is_valid_email(email):
+                    errors.append(
+                        {
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": f"Invalid email: {email}",
+                        }
+                    )
+                    continue
+                if Student.objects.filter(email=email).exists():
+                    errors.append(
+                        {
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": f"Duplicate email: {email}",
+                        }
+                    )
+                    continue
+
+            if Student.objects.filter(roll_no=roll_no).exists():
+                errors.append(
+                    {
+                        "row": i,
+                        "remark": "Fail",
+                        "reason": f"Duplicate roll number: {roll_no}",
+                    }
+                )
+                continue
+
+            # Create Student
+            student = Student.objects.create(
+                roll_no=roll_no, name=name, email=email, batch=batch
+            )
+            success_count += 1
+
+        # Write errors to CSV
+        if errors:
+            os.makedirs(os.path.dirname(error_csv_path), exist_ok=True)
+            with open(error_csv_path, "w", newline="") as csvfile:
+                writer = csv.DictWriter(csvfile, fieldnames=["row", "remark", "reason"])
+                writer.writeheader()
+                writer.writerows(errors)
+
+        if success_count:
+            messages.success(
+                request, f"{success_count} students uploaded successfully."
+            )
+        if errors:
+            messages.error(
+                request, f"{len(errors)} rows failed. Email sent with error report."
+            )
+        use_for = "Student"
+        send_upload_report(use_for,
+            errors, request.user.username, request.user.email, error_csv_path
+        )
+
+    else:
+        messages.error(request, "No file uploaded.")
+
+    return redirect("dashboard")  # Replace with actual redirect
+
+
+def student_subject_list(request):
+    subjects = StudentSubject.objects.select_related("student", "subject").all()
+    form = StudentSubjectForm()
+
+    if request.method == "POST":
+        form = StudentSubjectForm(request.POST, request.FILES)
+        if form.is_valid():
+            student = form.cleaned_data["student"]
+            subject = form.cleaned_data["subject"]
+            uploaded_file = request.FILES.get("pdf")  # Expecting file input named 'pdf'
+
+            # Check if assignment already exists
+            if StudentSubject.objects.filter(student=student, subject=subject).exists():
+                messages.warning(
+                    request, "This subject is already assigned to the student."
+                )
+                return redirect("student_subject_list")
+
+            # Create entry but don't save yet
+            student_subject = form.save(commit=False)
+
+            # Upload file to Google Drive if provided
+            if uploaded_file:
+                with tempfile.NamedTemporaryFile(
+                    delete=False, suffix=".pdf"
+                ) as temp_file:
+                    for chunk in uploaded_file.chunks():
+                        temp_file.write(chunk)
+                    temp_file_path = temp_file.name
+
+                try:
+                    # Google Drive authentication
+                    credentials = service_account.Credentials.from_service_account_file(
+                        SERVICE_ACCOUNT_FILE, scopes=SCOPES
+                    )
+                    service = build("drive", "v3", credentials=credentials)
+
+                    # Upload
+                    file_metadata = {"name": uploaded_file.name}
+                    media = MediaFileUpload(temp_file_path, mimetype="application/pdf")
+                    file = (
+                        service.files()
+                        .create(body=file_metadata, media_body=media, fields="id")
+                        .execute()
+                    )
+
+                    file_id = file.get("id")
+
+                    # Make public
+                    service.permissions().create(
+                        fileId=file_id,
+                        body={"type": "anyone", "role": "reader"},
+                    ).execute()
+
+                    shared_link = f"https://drive.google.com/file/d/{file_id}/view"
+                    student_subject.pdf_url = shared_link
+                    student_subject.drive_file_id = file_id
+
+                finally:
+                    os.remove(temp_file_path)
+
+            student_subject.save()
+            messages.success(
+                request,
+                (
+                    "Student Subject added successfully with PDF."
+                    if uploaded_file
+                    else "Student Subject added."
+                ),
+            )
+            return redirect("student_subject_list")
+
+        else:
+            messages.error(request, "There was an error submitting the form.")
+
+    context = {
+        "form": form,
+        "subjects": subjects,
+    }
+    return render(request, "main/student_subject_list.html", context)
+
+
+def student_autocomplete(request):
+    q = request.GET.get("q", "")
+    students = Student.objects.filter(name__icontains=q).values("id", "name")[:50]
+    return JsonResponse(
+        {"results": [{"id": s["id"], "text": s["name"]} for s in students]}
+    )
+
+
+def subject_autocomplete(request):
+    q = request.GET.get("q", "")
+    subjects = SubjectMaster.objects.filter(name__icontains=q).values("id", "name")[:50]
+    return JsonResponse(
+        {"results": [{"id": s["id"], "text": s["name"]} for s in subjects]}
+    )
+
+
+def delete_student_subject(request, pk):
+    student_subject = get_object_or_404(StudentSubject, pk=pk)
+
+    if request.method == "GET":
+        # Delete file from Google Drive if it exists
+        if student_subject.drive_file_id:
+            try:
+                credentials = service_account.Credentials.from_service_account_file(
+                    SERVICE_ACCOUNT_FILE, scopes=SCOPES
+                )
+                service = build("drive", "v3", credentials=credentials)
+                service.files().delete(fileId=student_subject.drive_file_id).execute()
+            except Exception as e:
+                messages.warning(request, f"Could not delete file from Drive: {e}")
+
+        student_subject.delete()
+        messages.success(request, "Student subject and PDF deleted successfully!")
+        return redirect("student_subject_list")
+
+    messages.error(request, "Invalid request method.")
+    return redirect("student_subject_list")
+
+
+def upload_pdf(request, student_subject_id):
+    student_subject = get_object_or_404(StudentSubject, id=student_subject_id)
+
+    if request.method == "POST" and request.FILES.get("pdf"):
+        # Save file temporarily
+        uploaded_file = request.FILES["pdf"]
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp_file:
+            for chunk in uploaded_file.chunks():
+                temp_file.write(chunk)
+            temp_file_path = temp_file.name
+
+        # Authenticate with Google Drive
+        credentials = service_account.Credentials.from_service_account_file(
+            SERVICE_ACCOUNT_FILE, scopes=SCOPES
+        )
+        service = build("drive", "v3", credentials=credentials)
+
+        # Upload to Google Drive
+        file_metadata = {"name": uploaded_file.name}
+        media = MediaFileUpload(temp_file_path, mimetype="application/pdf")
+        file = (
+            service.files()
+            .create(body=file_metadata, media_body=media, fields="id")
+            .execute()
+        )
+
+        file_id = file.get("id")
+
+        # Make file publicly viewable
+        service.permissions().create(
+            fileId=file_id,
+            body={"type": "anyone", "role": "reader"},
+        ).execute()
+
+        shared_link = f"https://drive.google.com/file/d/{file_id}/view"
+        student_subject.drive_file_id = file_id
+        # Save link to the model
+        student_subject.pdf_url = shared_link
+        student_subject.save()
+
+        # Delete the temp file
+        os.remove(temp_file_path)
+
+        return redirect("dashboard")
+
+    return HttpResponse("No file uploaded", status=400)
+
+
+def upload_subjects(request):
+    if request.method == "POST" and request.FILES.get("excel_file"):
+        excel_file = request.FILES["excel_file"]
+        wb = openpyxl.load_workbook(excel_file)
+        sheet = wb.active
+
+        errors = []
+        success_count = 0
+        timestamp = str(int(now().timestamp()))
+        error_csv_path = os.path.join(
+            settings.MEDIA_ROOT, f"uploads/subject_errors_{timestamp}.csv"
+        )
+
+        for i, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
+            subject_name = row[0]  # Assuming the subject name is in the first column
+
+            # Validate if subject name exists
+            if not subject_name:
+                errors.append(
+                    {"row": i, "remark": "Fail", "reason": "Subject name is missing"}
+                )
+                continue
+
+            # Check if subject already exists
+            if SubjectMaster.objects.filter(name=subject_name.strip()).exists():
+                errors.append(
+                    {
+                        "row": i,
+                        "remark": "Fail",
+                        "reason": f'Subject "{subject_name}" already exists',
+                    }
+                )
+                continue
+
+            # Create new SubjectMaster entry
+            SubjectMaster.objects.create(name=subject_name.strip())
+            success_count += 1
+
+        # Write errors to CSV
+        if errors:
+            os.makedirs(os.path.dirname(error_csv_path), exist_ok=True)
+            with open(error_csv_path, "w", newline="") as csvfile:
+                writer = csv.DictWriter(csvfile, fieldnames=["row", "remark", "reason"])
+                writer.writeheader()
+                writer.writerows(errors)
+
+        # Show success and error messages
+        if success_count:
+            messages.success(
+                request, f"{success_count} subjects uploaded successfully."
+            )
+        if errors:
+            messages.error(
+                request, f"{len(errors)} rows failed. Email sent with error report."
+            )
+        use_for="Subject"
+        send_upload_report(use_for,
+            errors, request.user.username, request.user.email, error_csv_path
+        )
+
+    else:
+        messages.error(request, "No file uploaded.")
+
+    return redirect("subject_list")
+
+
+def upload_emails(request):
+    if request.method == "POST" and request.FILES.get("excel_file"):
+        excel_file = request.FILES["excel_file"]
+        timestamp = str(int(now().timestamp()))
+        error_csv_path = os.path.join(
+            settings.MEDIA_ROOT, f"uploads/email_errors_{timestamp}.csv"
+        )
+        errors = []
+        success_count = 0
+
+        try:
+            # Open the Excel file using openpyxl
+            wb = openpyxl.load_workbook(excel_file)
+            sheet = wb.active
+
+            # Find the column index for 'Email Address'
+            header = [cell.value for cell in sheet[1]]  # Get the first row (header)
+            if "Email Address" not in header:
+                messages.error(
+                    request, 'The Excel file must contain an "Email Address" column.'
+                )
+                return redirect("email_list")
+
+            email_column_index = header.index(
+                "Email Address"
+            )  # Find the index of the 'Email Address' column
+
+            # Process the rows in the Excel sheet
+            for i, row in enumerate(
+                sheet.iter_rows(min_row=2, values_only=True), start=2
+            ):  # start=2 to match Excel row numbers
+                email = str(
+                    row[email_column_index]
+                ).strip()  # Get the email from the correct column and remove spaces
+
+                if not email:
+                    errors.append(
+                        {"row": i, "remark": "Fail", "reason": "Email is empty"}
+                    )
+                    continue
+
+                # Check if the email already exists
+                if EmailList.objects.filter(email=email).exists():
+                    errors.append(
+                        {
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": f'Email "{email}" already exists',
+                        }
+                    )
+                    continue
+
+                # Create new EmailList entry
+                EmailList.objects.create(email=email)
+                success_count += 1
+
+            # Write errors to CSV if any
+            if errors:
+                os.makedirs(os.path.dirname(error_csv_path), exist_ok=True)
+                with open(error_csv_path, "w", newline="") as csvfile:
+                    writer = csv.DictWriter(
+                        csvfile, fieldnames=["row", "remark", "reason"]
+                    )
+                    writer.writeheader()
+                    writer.writerows(errors)
+
+            # Display success and error messages
+            if success_count:
+                messages.success(
+                    request, f"{success_count} emails uploaded successfully."
+                )
+            if errors:
+                messages.error(
+                    request, f"{len(errors)} rows failed. Email sent with error report."
+                )
+            use_for="Email List"
+            # Send the error report to the user
+            send_upload_report(use_for,
+                errors, request.user.username, request.user.email, error_csv_path
+            )
+
+        except Exception as e:
+            messages.error(request, f"Error uploading file: {e}")
+            return redirect("email_list")
+
+    return redirect("email_list")
+
+
+def upload_batches(request):
+    if request.method == "POST" and request.FILES.get("excel_file"):
+        excel_file = request.FILES["excel_file"]
+        timestamp = str(int(now().timestamp()))
+        error_csv_path = os.path.join(
+            settings.MEDIA_ROOT, f"uploads/batch_errors_{timestamp}.csv"
+        )
+        errors = []
+        success_count = 0
+
+        try:
+            # Open the Excel file using openpyxl
+            wb = openpyxl.load_workbook(excel_file)
+            sheet = wb.active
+
+            # Find the column index for 'Batch Name'
+            header = [cell.value for cell in sheet[1]]  # Get the first row (header)
+            if "Batch Name" not in header:
+                messages.error(
+                    request, 'The Excel file must contain a "Batch Name" column.'
+                )
+                return redirect("batch_list_and_add")
+
+            batch_column_index = header.index(
+                "Batch Name"
+            )  # Find the index of the 'Batch Name' column
+
+            # Process the rows in the Excel sheet
+            for i, row in enumerate(
+                sheet.iter_rows(min_row=2, values_only=True), start=2
+            ):  # start=2 to match Excel row numbers
+                batch_name = str(
+                    row[batch_column_index]
+                ).strip()  # Get the batch name from the correct column and remove spaces
+
+                if not batch_name:
+                    errors.append(
+                        {"row": i, "remark": "Fail", "reason": "Batch name is empty"}
+                    )
+                    continue
+
+                # Check if the batch name already exists
+                if Batch.objects.filter(name=batch_name).exists():
+                    errors.append(
+                        {
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": f'Batch "{batch_name}" already exists',
+                        }
+                    )
+                    continue
+
+                # Create new Batch entry
+                Batch.objects.create(name=batch_name)
+                success_count += 1
+
+            # Write errors to CSV if any
+            if errors:
+                os.makedirs(os.path.dirname(error_csv_path), exist_ok=True)
+                with open(error_csv_path, "w", newline="") as csvfile:
+                    writer = csv.DictWriter(
+                        csvfile, fieldnames=["row", "remark", "reason"]
+                    )
+                    writer.writeheader()
+                    writer.writerows(errors)
+
+            # Display success and error messages
+            if success_count:
+                messages.success(
+                    request, f"{success_count} batches uploaded successfully."
+                )
+            if errors:
+                messages.error(
+                    request, f"{len(errors)} rows failed. Error report generated."
+                )
+            use_for= "Batch"
+            # Send the error report to the user if any
+            send_upload_report(use_for,
+                errors, request.user.username, request.user.email, error_csv_path
+            )
+
+        except Exception as e:
+            messages.error(request, f"Error uploading file: {e}")
+            return redirect("batch_list_and_add")
+
+    return redirect("batch_list_and_add")
+
+
+def upload_student_subjects(request):
+    if request.method == "POST" and request.FILES.get("excel_file"):
+        excel_file = request.FILES["excel_file"]
+        timestamp = str(int(now().timestamp()))
+        error_csv_path = os.path.join(
+            settings.MEDIA_ROOT, f"uploads/student_subject_errors_{timestamp}.csv"
+        )
+        errors = []
+        success_count = 0
+
+        try:
+            wb = openpyxl.load_workbook(excel_file)
+            sheet = wb.active
+            header = [cell.value for cell in sheet[1]]
+
+            if "Roll No" not in header or "Subject" not in header:
+                messages.error(
+                    request, 'Excel file must contain "Roll No" and "Subject" columns.'
+                )
+                return redirect("student_subject_list")
+
+            roll_no_index = header.index("Roll No")
+            subject_index = header.index("Subject")
+
+            for i, row in enumerate(
+                sheet.iter_rows(min_row=2, values_only=True), start=2
+            ):
+                roll_no = str(row[roll_no_index]).strip()
+                subject_name = str(row[subject_index]).strip()
+
+                if not roll_no or not subject_name:
+                    errors.append(
+                        {
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": "Missing Roll No or Subject",
+                        }
+                    )
+                    continue
+
+                try:
+                    student = Student.objects.get(roll_no=roll_no)
+                except Student.DoesNotExist:
+                    errors.append(
+                        {
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": f'Student with roll no "{roll_no}" not found',
+                        }
+                    )
+                    continue
+
+                try:
+                    subject = SubjectMaster.objects.get(name=subject_name)
+                except SubjectMaster.DoesNotExist:
+                    errors.append(
+                        {
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": f'Subject "{subject_name}" not found',
+                        }
+                    )
+                    continue
+
+                if StudentSubject.objects.filter(
+                    student=student, subject=subject
+                ).exists():
+                    errors.append(
+                        {
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": "Duplicate student-subject entry",
+                        }
+                    )
+                    continue
+
+                # Create StudentSubject entry
+                StudentSubject.objects.create(student=student, subject=subject)
+                success_count += 1
+
+            # Write errors to CSV
+            if errors:
+                os.makedirs(os.path.dirname(error_csv_path), exist_ok=True)
+                with open(error_csv_path, "w", newline="") as csvfile:
+                    writer = csv.DictWriter(
+                        csvfile, fieldnames=["row", "remark", "reason"]
+                    )
+                    writer.writeheader()
+                    writer.writerows(errors)
+
+            if success_count:
+                messages.success(
+                    request,
+                    f"{success_count} student-subject records uploaded successfully.",
+                )
+            if errors:
+                messages.error(
+                    request, f"{len(errors)} rows failed. Error report generated."
+                )
+            use_for="Student Subject"
+            send_upload_report(use_for,
+                errors, request.user.username, request.user.email, error_csv_path
+            )
+
+        except Exception as e:
+            messages.error(request, f"Error processing file: {e}")
+            return redirect("student_subject_list")
+
+    return redirect("student_subject_list")

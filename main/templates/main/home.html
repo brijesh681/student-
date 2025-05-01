@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome to the Portal</title>
+
+    <!-- Bootstrap 5 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            padding-top: 50px;
+            background: #f0f8ff; /* Light Blue background */
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh; /* Full viewport height */
+        }
+
+        .card {
+            margin: 20px;
+            border-radius: 20px; /* No rounded corners for a rectangular box */
+            background-color: #ffffff; /* White background for cards */
+            border: 2px solid #007bff; /* Blue border for cards */
+            width: 350px; /* Set a fixed width for the cards */
+        }
+
+        .card-body {
+            text-align: center;
+            padding: 40px; /* Increased padding for a more spacious feel */
+        }
+
+        .card-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #007bff; /* Blue title text */
+        }
+
+        .card-text {
+            font-size: 18px;
+            color: #495057; /* Dark gray text */
+            margin-bottom: 20px;
+        }
+
+        .card-footer {
+            text-align: center;
+            padding: 15px;
+            background-color: #007bff; /* Blue footer background */
+            border-radius: 0; /* No rounded corners for footer */
+        }
+
+        .card-footer a {
+            color: #ffffff; /* White text for footer links */
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background-color: #007bff; /* Blue button */
+            border-color: #007bff;
+        }
+
+        .btn-primary:hover {
+            background-color: #0056b3; /* Darker blue on hover */
+            border-color: #0056b3;
+        }
+
+        .btn-secondary {
+            background-color: #ffffff; /* White button */
+            border-color: #007bff;
+            color: #007bff;
+        }
+
+        .btn-secondary:hover {
+            background-color: #007bff; /* Blue hover effect for white button */
+            color: #ffffff;
+        }
+
+        /* Add margin between cards */
+        .col-md-5 {
+            margin: 10px; /* Add margin between cards */
+        }
+
+        /* Responsive Design for Small Screens */
+        @media (max-width: 767px) {
+            .row {
+                flex-direction: column; /* Stack the cards on smaller screens */
+                align-items: center;
+            }
+
+            .col-md-5 {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <!-- Student Login Card -->
+        <div class="col-md-5">
+            <div class="card shadow-lg">
+                <div class="card-body">
+                    <h5 class="card-title">Student Login</h5>
+                    <p class="card-text">Access your student dashboard and view your subjects and assignments.</p>
+                    <a href="{% url 'student_login' %}" class="btn btn-secondary">Login as Student</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Login Card -->
+        <div class="col-md-5">
+            <div class="card shadow-lg">
+                <div class="card-body">
+                    <h5 class="card-title">User Login</h5>
+                    <p class="card-text">Admin or teacher login to manage students, subjects, and other resources.</p>
+                    <a href="{% url 'login' %}" class="btn btn-secondary">Login as User</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JavaScript -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

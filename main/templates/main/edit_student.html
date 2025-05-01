@@ -1,0 +1,30 @@
+{% extends 'main/base2.html' %}
+{% load widget_tweaks %}
+{% block content %}
+<div class="container mt-5">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-light text-primary">
+            <h5><i class="fa fa-edit"></i> Edit Student</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% for field in form %}
+                        <div class="col-md-6">
+                            <label class="form-label">{{ field.label }}</label>
+                            {{ field|add_class:"form-control rounded-pill" }}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-4">
+                    <button class="btn btn-success rounded-pill px-4" type="submit">
+                        <i class="fa fa-check"></i> Update
+                    </button>
+                    <a href="{% url 'student_list_add' %}" class="btn btn-secondary rounded-pill px-4">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
