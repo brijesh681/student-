@@ -29,7 +29,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVICE_ACCOUNT_FILE = os.path.join(BASE_DIR, "config/credentials.json")
 SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 
-
+@login_required
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
@@ -64,7 +64,7 @@ def validate_email_backend(email):
     except ValidationError:
         return False
 
-
+@login_required
 def login_view(request):
     if request.method == "POST":
         # Handle POST request (login logic)
@@ -306,7 +306,7 @@ def filter_subjects(request):
     )
     return JsonResponse({"html": html})
 
-
+@login_required
 def delete_pdf(request, id):
     subject_pdf = get_object_or_404(StudentSubject, id=id)
 
@@ -377,7 +377,7 @@ def student_profile(request, roll_no):
             {"roll_no": roll_no, "error": "expired Session."},
         )
 
-
+@login_required
 def email_list(request):
     form = EmailForm()
     if request.method == "POST":
@@ -393,14 +393,14 @@ def email_list(request):
     emails = EmailList.objects.all()
     return render(request, "main/email_list.html", {"form": form, "emails": emails})
 
-
+@login_required
 def delete_email(request, email_id):
     email = get_object_or_404(EmailList, pk=email_id)
     email.delete()
     messages.success(request, "Email deleted successfully!")
     return redirect("email_list")
 
-
+@login_required
 def add_subject(request):
     if request.method == "POST":
         form = SubjectMasterForm(request.POST)
@@ -420,7 +420,7 @@ def add_subject(request):
         request, "main/subject_list_add.html", {"form": form, "subjects": subjects}
     )
 
-
+@login_required
 def delete_subject(request, id):
     # Get the subject or return 404 if not found
     subject = get_object_or_404(SubjectMaster, id=id)
@@ -434,7 +434,7 @@ def delete_subject(request, id):
     # Redirect to the subject list page
     return redirect("subject_list")
 
-
+@login_required
 def batch_list_and_add(request):
     if request.method == "POST":
         form = BatchForm(request.POST)
@@ -457,7 +457,7 @@ def batch_list_and_add(request):
         request, "main/batch_list_and_add.html", {"form": form, "batches": batches}
     )
 
-
+@login_required
 def delete_batch(request, batch_id):
     # Fetch the batch object
     batch = get_object_or_404(Batch, id=batch_id)
@@ -472,7 +472,7 @@ def delete_batch(request, batch_id):
     # Redirect to the batch list page
     return redirect("batch_list_and_add")
 
-
+@login_required
 def student_list_add_view(request):
     form = StudentForm()
     if request.method == "POST":
@@ -491,14 +491,14 @@ def student_list_add_view(request):
     }
     return render(request, "main/student_list_add.html", context)
 
-
+@login_required
 def delete_student(request, pk):
     student = get_object_or_404(Student, pk=pk)
     student.delete()
     messages.success(request, "Student deleted successfully.")
     return redirect("student_list_add")
 
-
+@login_required
 def edit_student(request, pk):
     student = get_object_or_404(Student, pk=pk)
     if request.method == "POST":
@@ -549,7 +549,7 @@ def send_upload_report(use_for,errors, user_name, to_email, path):
 
 from .models import Batch, Student, StudentSubject, SubjectMaster
 
-
+@login_required
 def upload_students(request):
     if request.method == "POST" and request.FILES.get("excel_file"):
         excel_file = request.FILES["excel_file"]
@@ -644,7 +644,7 @@ def upload_students(request):
 
     return redirect("dashboard")  # Replace with actual redirect
 
-
+@login_required
 def student_subject_list(request):
     subjects = StudentSubject.objects.select_related("student", "subject").all()
     form = StudentSubjectForm()
@@ -742,7 +742,7 @@ def subject_autocomplete(request):
         {"results": [{"id": s["id"], "text": s["name"]} for s in subjects]}
     )
 
-
+@login_required
 def delete_student_subject(request, pk):
     student_subject = get_object_or_404(StudentSubject, pk=pk)
 
@@ -765,7 +765,7 @@ def delete_student_subject(request, pk):
     messages.error(request, "Invalid request method.")
     return redirect("student_subject_list")
 
-
+@login_required
 def upload_pdf(request, student_subject_id):
     student_subject = get_object_or_404(StudentSubject, id=student_subject_id)
 
@@ -813,7 +813,7 @@ def upload_pdf(request, student_subject_id):
 
     return HttpResponse("No file uploaded", status=400)
 
-
+@login_required
 def upload_subjects(request):
     if request.method == "POST" and request.FILES.get("excel_file"):
         excel_file = request.FILES["excel_file"]
@@ -879,7 +879,7 @@ def upload_subjects(request):
 
     return redirect("subject_list")
 
-
+@login_required
 def upload_emails(request):
     if request.method == "POST" and request.FILES.get("excel_file"):
         excel_file = request.FILES["excel_file"]
@@ -967,7 +967,7 @@ def upload_emails(request):
 
     return redirect("email_list")
 
-
+@login_required
 def upload_batches(request):
     if request.method == "POST" and request.FILES.get("excel_file"):
         excel_file = request.FILES["excel_file"]
@@ -1055,7 +1055,7 @@ def upload_batches(request):
 
     return redirect("batch_list_and_add")
 
-
+@login_required
 def upload_student_subjects(request):
     if request.method == "POST" and request.FILES.get("excel_file"):
         excel_file = request.FILES["excel_file"]
