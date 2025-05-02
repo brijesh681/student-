@@ -12,6 +12,32 @@
         right: 20px;
         z-index: 1050;
     }
+    .table-container {
+    height: 400px;
+    overflow-y: auto;
+    display: block;
+}
+
+.table-container table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+}
+
+.table-container thead th,
+.table-container tfoot th {
+    position: sticky;
+    background-color: #F3F6FB;
+    z-index: 2;
+}
+
+.table-container thead th {
+    top: 0;
+}
+
+.table-container tfoot th {
+    bottom: 0;
+}
 
     #example thead {
         background-color: #F3F6FB;
@@ -118,9 +144,9 @@
             <div class="p-2">Email List</div>
         </div>
         <div class="card-body">
-            <div class="datatable table-responsive">
-                <table class="table table-bordered table-striped align-middle text-center" id="example" width="100%">
-                    <thead>
+            <div class="table-container">
+                <table class="table table-bordered table-striped align-middle text-center mb-0" id="example" style="width: 100%;">
+                    <thead class="table-header-fixed">
                         <tr>
                             <th style="text-align: center;color:#0061F3;">S.No</th>
                             <th style="text-align: center;color:#0061F3;">Email Address</th>
@@ -144,8 +170,12 @@
                             </tr>
                         {% endfor %}
                     </tbody>
+                    <tfoot class="table-footer-fixed">
+                    </tfoot>
                 </table>
             </div>
+            
+            
         </div>
     </div>
 </div>
@@ -174,7 +204,10 @@
 <script>
 $(document).ready(function () {
     $('#example').DataTable({
-        responsive: true,
+        scrollY: "239px",       // 👈 Height for about 5 rows
+        scrollCollapse: true,
+        paging: true,
+        pageLength: 10, 
         language: {
             searchPlaceholder: "Search emails...",
             search: "",

@@ -216,7 +216,10 @@
 
 $(document).ready(function () {
     $('#example').DataTable({
-        responsive: true,
+        scrollY: "239px",       // 👈 Height for about 5 rows
+        scrollCollapse: true,
+        paging: true,
+        pageLength: 10,
         language: {
             searchPlaceholder: "Search...",
             search: "",

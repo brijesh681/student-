@@ -175,25 +175,38 @@
 
 {% block extra_js %}
 <script>
-    // Initialize DataTable
-    $(document).ready(function() {
-        $('#subjectTable').DataTable({
-            "paging": true,
-            "searching": true,
-            "ordering": true,
-            "responsive": true,
-            "pageLength": 10, // Number of records per page
-            "language": {
-                "searchPlaceholder": "Search records...",
-                "search": ""
-            }
-        });
+$(document).ready(function () {
+    // Initialize Select2
+    $('#batchFilter, #subjectFilter').select2({
+        width: '100%',
+        placeholder: "Select an option",
+        allowClear: true
     });
 
-    // AJAX filter for Batch and Subject
+    // Initialize DataTable
+    let table = $('#subjectTable').DataTable({
+        scrollY: "239px",       // 👈 Height for about 5 rows
+        scrollCollapse: true,
+        paging: true,
+        pageLength: 10,
+        searching: true,
+        ordering: true,
+        responsive: true,
+        language: {
+            searchPlaceholder: "Search records...",
+            search: "",
+            emptyTable: "No matching records found",
+            zeroRecords: "No records to display"
+        }
+    });
+
+    // AJAX filter
     $('#batchFilter, #subjectFilter').on('change', function () {
         const batch = $('#batchFilter').val();
         const subject = $('#subjectFilter').val();
+
+        // Destroy DataTable before replacing HTML
+        table.destroy();
 
         $.ajax({
             url: "{% url 'filter_subjects' %}",
@@ -202,15 +215,22 @@
                 subject: subject
             },
             success: function (data) {
+                // Replace HTML
                 $('#subjectList').html(data.html);
-                // Reinitialize DataTable after content update
-                $('#subjectTable').DataTable().destroy();
-                $('#subjectTable').DataTable({
-                    "paging": true,
-                    "searching": true,
-                    "ordering": true,
-                    "responsive": true,
-                    "pageLength": 10
+
+                // Reinitialize DataTable
+                table = $('#subjectTable').DataTable({
+                    paging: true,
+                    searching: true,
+                    ordering: true,
+                    responsive: true,
+                    pageLength: 10,
+                    language: {
+                        searchPlaceholder: "Search records...",
+                        search: "",
+                        emptyTable: "No matching records found",
+                        zeroRecords: "No records to display"
+                    }
                 });
             },
             error: function () {
@@ -218,13 +238,8 @@
             }
         });
     });
-    $(document).ready(function() {
-    $('#batchFilter, #subjectFilter').select2({
-        width: '100%',
-        placeholder: "Select an option",
-        allowClear: true
-    });
 });
+
 </script>
 
 <style>

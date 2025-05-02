@@ -274,24 +274,42 @@ def home(request):
     # If the user is logged in and verified, render the home page
     return render(request, "main/home.html")
 
-
-
-
 def filter_subjects(request):
-    batch = request.GET.get("batch")
-    subject = request.GET.get("subject")
-
+    batch = request.GET.get('batch', '')
+    subject_name = request.GET.get('subject', '')
+    
+    # Filter the data based on the received parameters
     student_subjects = StudentSubject.objects.all()
-
     if batch:
         student_subjects = student_subjects.filter(student__batch__name=batch)
-    if subject:
-        student_subjects = student_subjects.filter(subject__name=subject)
+    if subject_name:
+        student_subjects = student_subjects.filter(subject__name=subject_name)
 
-    html = render_to_string(
-        "main/subject_list.html", {"student_subjects": student_subjects}
-    )
-    return JsonResponse({"html": html})
+    # Render the filtered table to return as HTML
+    html = render_to_string('main/subject_list.html', {
+        'student_subjects': student_subjects,
+        'batches': Batch.objects.all(),
+        'subjects': SubjectMaster.objects.all()
+    })
+    
+    return JsonResponse({'html': html})
+
+
+# def filter_subjects(request):
+#     batch = request.GET.get("batch")
+#     subject = request.GET.get("subject")
+
+#     student_subjects = StudentSubject.objects.all()
+
+#     if batch:
+#         student_subjects = student_subjects.filter(student__batch__name=batch)
+#     if subject:
+#         student_subjects = student_subjects.filter(subject__name=subject)
+
+#     html = render_to_string(
+#         "main/subject_list.html", {"student_subjects": student_subjects}
+#     )
+#     return JsonResponse({"html": html})
 
 @login_required
 def delete_pdf(request, id):
@@ -629,7 +647,7 @@ def upload_students(request):
     else:
         messages.error(request, "No file uploaded.")
 
-    return redirect("dashboard")  # Replace with actual redirect
+    return redirect("student_list_add")  # Replace with actual redirect
 
 @login_required
 def student_subject_list(request):

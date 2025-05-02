@@ -1,14 +1,14 @@
 {% load static %}
 
-<table class="table table-bordered table-striped">
-    <thead class="table-dark">
+<table class="table table-bordered table-striped align-middle text-center" id="subjectTables">
+    <thead>
         <tr>
-            <th>Roll No</th>
-            <th>Name</th>
-            <th>Batch</th>
-            <th>Subject</th>
-            <th>PDF</th>
-            <th>Actions</th>
+            <th style="text-align: center;color:#0061F3;">Roll No</th>
+            <th style="text-align: center;color:#0061F3;">Name</th>
+            <th style="text-align: center;color:#0061F3;">Batch</th>
+            <th style="text-align: center;color:#0061F3;">Subject</th>
+            <th style="text-align: center;color:#0061F3;">PDF</th>
+            <th style="text-align: center;color:#0061F3;">Actions</th>
         </tr>
     </thead>
     <tbody>
@@ -20,15 +20,17 @@
             <td>{{ item.subject.name }}</td>
             <td>
                 {% if item.pdf %}
-                    <a href="{{ item.pdf.url }}" target="_blank" >
-                        <img src="{% static 'images/sheet.png' %}" alt="PDF" style="width: 30px; height: 30px; margin-right: 5px;"/><i class="fa fa-eye"></i>
+                    <a href="{{ item.pdf.url }}" target="_blank">
+                        <img src="{% static 'images/sheet.png' %}" alt="PDF" style="width: 30px; height: 30px; margin-right: 5px;" />
+                        <i class="fa fa-eye"></i>
                     </a>
                 {% else %}
                     <span class="text-muted">
-                        <img src="{% static 'images/documents.png' %}" style="width: 30px; height: 30px; margin-right: 5px;"/>
+                        <img src="{% static 'images/documents.png' %}" style="width: 30px; height: 30px; margin-right: 5px;" />
                     </span>
-                    <!-- Add PDF Upload Button -->
-                    <a href="#uploadModal" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal{{ item.id }}"><i class="fa fa-plus"></i>&nbsp;Upload PDF</a>
+                    <a href="#uploadModal" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal{{ item.id }}">
+                        <i class="fa fa-plus"></i>&nbsp;Upload PDF
+                    </a>
                 {% endif %}
             </td>
             <td>
@@ -42,3 +44,27 @@
         {% endfor %}
     </tbody>
 </table>
+
+<script>
+// Destroy DataTable before replacing HTML
+table.destroy();
+// Destroy DataTable before replacing HTML
+$(document).ready(function() {
+    $('#subjectTables').DataTable({
+        scrollY: "239px",       // Adjust as needed
+        scrollCollapse: true,
+        paging: true,
+        pageLength: 10,
+        searching: true,
+        ordering: true,
+        responsive: true,
+        language: {
+            searchPlaceholder: "Search records...",
+            search: "",
+            emptyTable: "No matching records found",
+            zeroRecords: "No records to display"
+        }
+    });
+});
+
+</script>
