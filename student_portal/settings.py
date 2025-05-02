@@ -86,11 +86,11 @@ WSGI_APPLICATION = "student_portal.wsgi.application"
 
 DATABASES = {
     'default': dj_database_url.config(
+        default=config('DATABASE_URL'),
         conn_max_age=600,
-        ssl_require=True
+        ssl_require=False  # <-- change this
     )
 }
-
 #debug false per postgress chalta  hai true per sqlite 
 
 # if DEBUG:
