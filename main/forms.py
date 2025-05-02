@@ -3,8 +3,21 @@ from django.contrib.auth.forms import UserCreationForm
 
 from .models import *
 from .models import User
+from django.contrib.auth import get_user_model
+User = get_user_model()
 
 
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ['username', 'email', 'first_name', 'last_name']
+        widgets = {
+            "username": forms.TextInput(attrs={"class": "form-control rounded-pill"}),
+            "email": forms.EmailInput(attrs={"class": "form-control rounded-pill"}),
+            "first_name": forms.TextInput(attrs={"class": "form-control rounded-pill"}),
+            "last_name": forms.TextInput(attrs={"class": "form-control rounded-pill"}),
+        }
 class UserRegisterForm(UserCreationForm):
     email = forms.EmailField(required=True)
 

@@ -4,7 +4,7 @@ import tempfile
 import openpyxl
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
@@ -16,29 +16,19 @@ from django.utils.timezone import now
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+from django.contrib.auth import views as auth_views
 from .forms import *
 from .forms import UserRegisterForm
 from .models import *
 from .models import Batch, OTPVerification, Student, StudentSubject
 from .utils import send_otp_email
-User = get_user_model()
+
 # Your credentials JSON file path
 
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVICE_ACCOUNT_FILE = os.path.join(BASE_DIR, "config/credentials.json")
 SCOPES = ["https://www.googleapis.com/auth/drive.file"]
-
-@login_required
-class ProfileForm(forms.ModelForm):
-    class Meta:
-        model = User
-        fields = ["username", "email"]  # Add more fields if needed
-        widgets = {
-            "username": forms.TextInput(attrs={"class": "form-control rounded-pill"}),
-            "email": forms.EmailInput(attrs={"class": "form-control rounded-pill"}),
-        }
-
 
 @login_required
 def profile_view(request):
@@ -81,7 +71,6 @@ def login_view(request):
 
 
 # views.py
-from django.contrib.auth import views as auth_views
 
 
 class CustomPasswordResetView(auth_views.PasswordResetView):
@@ -286,8 +275,6 @@ def home(request):
     return render(request, "main/home.html")
 
 
-from django.http import JsonResponse
-from django.template.loader import render_to_string
 
 
 def filter_subjects(request):
