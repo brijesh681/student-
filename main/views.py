@@ -54,7 +54,7 @@ def validate_email_backend(email):
     except ValidationError:
         return False
 
-@login_required
+
 def login_view(request):
     if request.method == "POST":
         # Handle POST request (login logic)
