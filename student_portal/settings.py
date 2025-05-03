@@ -177,5 +177,8 @@ if DEBUG:
 # Media configuration
 MEDIA_URL = "/media/"  # URL path for media files
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+SESSION_COOKIE_SECURE=True
+CSRF_COOKIE_SECURE=True
 SECURE_SSL_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+LOGIN_REDIRECT_URL = '/dashboard/'
