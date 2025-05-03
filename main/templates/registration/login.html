@@ -29,22 +29,6 @@
 </div>
 
 <script>
-function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let cookie of cookies) {
-            cookie = cookie.trim();
-            if (cookie.startsWith(name + '=')) {
-                cookieValue = decodeURIComponent(cookie.slice(name.length + 1));
-                break;
-            }
-        }
-    }
-    return cookieValue;
-}
-
-const csrftoken = getCookie('csrftoken');
 
 document.getElementById('loginForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -55,7 +39,7 @@ document.getElementById('loginForm').addEventListener('submit', function (e) {
         url: "{% url 'login' %}",
         type: "POST",
         data: formData,
-        headers: { "X-CSRFToken": csrftoken },
+        headers: { "X-CSRFToken": $('input[name=csrfmiddlewaretoken]').val() },
         success: function (data) {
             if (data.success) {
                 window.location.href = data.redirect_url;

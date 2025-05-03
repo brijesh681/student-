@@ -89,7 +89,6 @@ DATABASES = {
     'default': dj_database_url.config(
         default=config('DATABASE_URL'),
         conn_max_age=600,
-        ssl_require=False  # <-- change this
     )
 }
 #debug false per postgres chalta  hai true per ssqlite 
@@ -178,5 +177,3 @@ if DEBUG:
 # Media configuration
 MEDIA_URL = "/media/"  # URL path for media files
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
-SECURE_SSL_REDIRECT = True
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
