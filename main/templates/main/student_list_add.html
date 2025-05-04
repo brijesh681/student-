@@ -3,6 +3,7 @@
 {% load widget_tweaks %}
 {% block content %}
 <style>
+    /* Existing Styles */
     #example tbody tr:nth-child(odd) { background-color: #FFFFFF; }
     #example tbody tr:nth-child(even) { background-color: #F9F9F9; }
 
@@ -61,6 +62,14 @@
     .card {
         box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
     }
+
+    .filter-container {
+        margin-top: 10px;
+    }
+
+    .btn-toggle-filter {
+        cursor: pointer;
+    }
 </style>
 
 <div class="container mt-3 mb-4">
@@ -82,6 +91,7 @@
         <i class="fa fa-plus"></i>&nbsp; Add Student
     </button>
 </div>
+
 
 <div class="container">
     <div id="studentFormCollapse" class="collapse mt-3">
@@ -111,9 +121,31 @@
     </div>
 </div>
 
+
 <div class="container subject-list-container">
     <div class="card mb-4">
-        <div class="card-header"><div class="p-2">Student List</div></div>
+        <div class="card-header d-flex justify-content-between align-items-center toggle-collapse"
+            data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse"
+            style="cursor: pointer;">
+            <div class="p-2 mb-0">Student List</div>
+            <button class="btn btn-sm btn-outline-primary rounded-circle toggle-collapse" type="button"
+                data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+                <i class="fa fa-plus"></i>
+            </button>
+        </div>
+        <div id="filterCollapse" class="collapse">
+            <div class="pane m-2" style="display: flex">
+                <div id="range" style="padding-left: 20px;">
+                    <br>
+                    <select name="batch" id="batch" multiple>
+                        {% for i in batch %}
+                        <option value="{{i.id}}" title="{{i}}">{{i|safe|truncatechars:22}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        
         <div class="card-body">
             <div class="datatable table-responsive">
                 <table class="table table-bordered table-striped align-middle text-center" id="example" width="100%">
@@ -152,52 +184,174 @@
                     </tbody>
                 </table>
             </div>
+            <div id="downloadRangePending">
+                <form id="target" method="POST" action="{% url 'download_students' %}" >
+                    {% csrf_token %}
+                    <input id="batch_filter" name="batch_filter" type="hidden" value="">
+                    <!-- Inside the form tag -->
+                    <input type="hidden" name="selected_cloumn" id="selected_cloumn">
+
+                    <button class="btn btn-primary"
+                     type="button" data-toggle="modal" data-target="#downloadExcelModal" style="color: white;text-decoration:none">
+                        <b> Records </b>[Excel sheet] 
+                        &nbsp;<i class="fa fa-download" aria-hidden="true"></i>
+                    </button>
+                </form>
+            
+                <!-- Modal for column selection -->
+                <div class="modal fade" id="downloadExcelModal" tabindex="-1" role="dialog" aria-labelledby="downloadExcelModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="downloadExcelModalLabel">Download Excel Options</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <button type="button" class="btn btn-primary" id="downloadAllBtn">
+                                        <i class="fa fa-download"></i> As on Data
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="downloadSelectedBtn">
+                                        <i class="fa fa-download"></i> Selected Columns
+                                    </button>
+                                </div>
+                                <label>Drag and Drop to Select Columns:</label>
+                                <div class="form-group">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6>Available Columns</h6>
+                                            <div id="available-columns" class="list-group">
+                                                <!-- Fix: Use model field names -->
+                                                <div class="list-group-item" data-value="roll_no">Roll No.</div>
+                                                <div class="list-group-item" data-value="name">Name</div>
+                                                <div class="list-group-item" data-value="email">Email</div>
+                                                <div class="list-group-item" data-value="batch">Batch</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6>Selected Columns</h6>
+                                            <div id="selected-columns" class="list-group">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
-<!-- Upload Modal -->
-<div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <form method="POST" enctype="multipart/form-data" action="{% url 'upload_students' %}">
-          {% csrf_token %}
-          <div class="modal-header">
-            <h5 class="modal-title" id="uploadModalLabel">Upload Students (Excel)</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <p>Please upload an Excel file with columns: <strong>Roll No, Name, Email, Batch</strong></p>
-            <input type="file" name="excel_file" accept=".xlsx,.xls" class="form-control" required />
-          </div>
-          <div class="modal-footer justify-content-center">
-            <button type="submit" class="btn btn-primary" style="text-align:center;">Upload</button>
-          </div>
-        </form>
-      </div>
-    </div>
-</div>
-  
-<script>
-$(document).ready(function () {
-    $('#example').DataTable({
-        scrollY: "239px",       // 👈 Height for about 5 rows
-        scrollCollapse: true,
-        paging: true,
-        pageLength: 25,
-        columnDefs: [
-            { targets: 'no-sort', orderable: false }
-        ],
-        language: {
-            searchPlaceholder: "Search students...",
-            search: "",
-        }
-    });
 
-    $(document).on('click', function (e) {
-        if (!$(e.target).closest('#studentFormCollapse, #toggleAddStudent').length) {
-            $('#studentFormCollapse').collapse('hide');
+
+<script>
+    $(document).ready(function () {
+        const $filterCollapse = $('#filterCollapse');
+        const $icon = $('.toggle-collapse i');
+    
+        $('.toggle-collapse').on('click', function (e) {
+    const isExpanded = $filterCollapse.hasClass('show');
+
+    // Toggle collapse
+    $filterCollapse.collapse('toggle');
+
+    // Change icon immediately
+    $icon.toggleClass('fa-plus fa-minus');
+
+    // Optional: Clear filter if collapsing
+    if (isExpanded) {
+        $('#batch').val(null).trigger('change');
+    }
+
+    e.preventDefault();
+});
+
+    
+        // Trigger collapse toggle when clicking header or button
+        $('.toggle-collapse').on('click', function (e) {
+            // Only manually toggle if it's NOT the button (Bootstrap already handles the button)
+            if (!$(e.target).closest('button').length && !$(e.target).is('button')) {
+                $filterCollapse.collapse('toggle');
+            }
+        });
+    
+        // Initialize select2
+        $('#batch').select2({
+            placeholder: "Select batches",
+            width: '100%'
+        });
+    
+        // Setup DataTable
+        const dataTable = $('#example').DataTable({
+            scrollY: "239px",
+            scrollCollapse: true,
+            paging: true,
+            pageLength: 25,
+            language: {
+                searchPlaceholder: "Search...",
+                search: "",
+            }
+        });
+    
+        // Batch filter logic
+        $('#batch').on('change', function () {
+            const selectedBatches = $(this).val() || [];
+    
+            $.ajax({
+                url: "{% url 'student_list_ajax' %}",
+                type: "GET",
+                data: { 'batch[]': selectedBatches },
+                success: function (response) {
+                    dataTable.clear();
+                    response.data.forEach((student, index) => {
+                        dataTable.row.add([
+                            index + 1,
+                            student.roll_no,
+                            student.name,
+                            student.email,
+                            student.batch,
+                            `<a href="#" class="btn btn-primary btn-sm"><i class="fa fa-edit"></i></a>
+                             <a href="#" class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></a>`
+                        ]);
+                    });
+                    dataTable.draw();
+                },
+                error: function (xhr) {
+                    console.error('AJAX error:', xhr.responseText);
+                }
+            });
+        });
+    });
+</script>
+    
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+<!-- jQuery code for submitting the form with selected columns -->
+<script>
+    $('#downloadSelectedBtn').on('click', function () {
+        let selectedColumns = $('#selected-columns .list-group-item').map(function () {
+            return $(this).data('value');
+        }).get();
+        $('#selected_cloumn').val(selectedColumns.join(','))
+        if (selectedColumns.length===0){
+            alert("Please Select At Least One Column !!!")
+        }else{
+            $('#target').submit();
         }
     });
-});
+    // Add onclick to download all data 
+    $('#downloadAllBtn').on('click', function () {
+        $('#selected_cloumn').val('')
+        $('#target').submit();
+    });
+</script>   
+<script>
+    $("#target").click(function() {
+        $("#batch_filter").val($("#batch").val());
+      });
+
 </script>
 {% endblock %}

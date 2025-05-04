@@ -17,21 +17,9 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     # Forgot password
     path("password_reset/", CustomPasswordResetView.as_view(), name="password_reset"),
-    path(
-        "password_reset/done/",
-        CustomPasswordResetDoneView.as_view(),
-        name="password_reset_done",
-    ),
-    path(
-        "reset/<uidb64>/<token>/",
-        CustomPasswordResetConfirmView.as_view(),
-        name="password_reset_confirm",
-    ),
-    path(
-        "reset/done/",
-        CustomPasswordResetCompleteView.as_view(),
-        name="password_reset_complete",
-    ),
+    path("password_reset/done/",CustomPasswordResetDoneView.as_view(),name="password_reset_done",),
+    path("reset/<uidb64>/<token>/",CustomPasswordResetConfirmView.as_view(),name="password_reset_confirm",),
+    path("reset/done/",CustomPasswordResetCompleteView.as_view(),name="password_reset_complete",),
     # Dashboard
     path("dashboard/", views.dashboard, name="dashboard"),
     path("upload_pdf/<int:student_subject_id>/", views.upload_pdf, name="upload_pdf"),
@@ -39,19 +27,11 @@ urlpatterns = [
     path("filter-subjects/", views.filter_subjects, name="filter_subjects"),
     path("student-login/", views.student_login, name="student_login"),
     path("validate-roll-no/", views.validate_roll_no, name="validate_roll_no"),
-    path(
-        "student/verify/<str:roll_no>/", views.otp_verification, name="otp_verification"
-    ),
-    path(
-        "student_dashboard/<str:roll_no>/",
-        views.student_dashboard,
-        name="student_dashboard",
-    ),
+    path("student/verify/<str:roll_no>/", views.otp_verification, name="otp_verification"),
+    path("student_dashboard/<str:roll_no>/",views.student_dashboard,name="student_dashboard",),
     path("student/resend-otp/<str:roll_no>/", views.resend_otp, name="resend_otp"),
     path("student_logout/<str:roll_no>/", views.student_logout, name="student_logout"),
-    path(
-        "student/profile/<str:roll_no>/", views.student_profile, name="student_profile"
-    ),
+    path("student/profile/<str:roll_no>/", views.student_profile, name="student_profile"),
     path("email-list/", views.email_list, name="email_list"),
     path("delete-email/<int:email_id>/", views.delete_email, name="delete_email"),
     path("subjects/", views.add_subject, name="subject_list"),
@@ -64,30 +44,23 @@ urlpatterns = [
     path("profile/", views.profile_view, name="profile"),
     path("upload-students/", views.upload_students, name="upload_students"),
     path("student-subjects/", views.student_subject_list, name="student_subject_list"),
-    path(
-        "ajax/student-autocomplete/",
-        views.student_autocomplete,
-        name="student-autocomplete",
-    ),
-    path(
-        "ajax/subject-autocomplete/",
-        views.subject_autocomplete,
-        name="subject-autocomplete",
-    ),
+    path("ajax/student-autocomplete/",views.student_autocomplete,name="student-autocomplete",),
+    path("ajax/subject-autocomplete/",views.subject_autocomplete,name="subject-autocomplete",),
     path("upload-pdf/<int:student_subject_id>/", views.upload_pdf, name="upload_pdf"),
-    path(
-        "delete-student-subject/<int:pk>/",
-        views.delete_student_subject,
-        name="delete-student-subject",
-    ),
+    path("delete-student-subject/<int:pk>/",views.delete_student_subject,name="delete-student-subject",),
     path("upload_subjects/", views.upload_subjects, name="upload_subjects"),
     path("upload_emails/", views.upload_emails, name="upload_emails"),
     path("upload_batches/", views.upload_batches, name="upload_batches"),
-    path(
-        "upload-student-subjects/",
-        views.upload_student_subjects,
-        name="upload_student_subjects",
-    ),
+    path("upload-student-subjects/",views.upload_student_subjects,name="upload_student_subjects",),
+    path("update-student-subject/<int:pk>/", views.update_student_subject, name="update_student_subject"),
+    path('students/download/', views.download_students, name='download_students'),
+    path('student_list_ajax/', views.student_list_ajax, name='student_list_ajax'),
+    path('student_subjectlist_ajax/', views.student_subjectlist_ajax, name='student_subjectlist_ajax'),
+    path('download_students_subject/', views.download_students_subject, name='download_students_subject'),
+
+
+
+
     path("", views.home, name="home"),  #
 ]
 # Serve media files in development

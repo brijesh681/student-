@@ -104,7 +104,36 @@
                 margin-left: 0;
             }
         }
-    </style>
+        .chosen-container .chosen-single,
+    .chosen-container-multi .chosen-choices {
+        border-radius: 8px;
+    }
+        #available-columns, #selected-columns {
+            min-height: 200px;
+            max-height: 300px; 
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            overflow-y: auto; 
+        }
+        .list-group-item {
+            cursor: pointer;
+            padding: 10px; 
+            margin-bottom: 5px; 
+            background-color: #fff; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+        }
+        .list-group-item:hover {
+            background-color: #007bff;
+            color: white;
+        }
+        .remove-column {
+            float: right;
+            margin-left: 10px;
+        }
+        </style>   
 </head>
 <body>
 
@@ -210,6 +239,44 @@
                 $('.alert').fadeOut('slow');
             }, 2500);
         });
+    document.addEventListener('DOMContentLoaded', (event) => {
+        var sortableAvailable = new Sortable(document.getElementById('available-columns'), {
+            group: {
+                name: 'shared',
+                pull: 'clone',
+                put: false 
+            },
+            animation: 150,
+            sort: false 
+        });
+    
+        var sortableSelected = new Sortable(document.getElementById('selected-columns'), {
+            group: {
+                name: 'shared',
+                pull: true,
+                put: true
+            },
+            animation: 150,
+        });
+    
+        // Add event listener to dynamically add remove button to selected columns
+        document.getElementById('selected-columns').addEventListener('click', function(event) {
+            if (event.target.classList.contains('remove-column')) {
+                event.target.parentElement.remove();
+            }
+        });
+    
+        // Append remove button when a new column is selected
+        sortableSelected.options.onAdd = function (evt) {
+            var item = evt.item;
+            if (!item.querySelector('.remove-column')) {
+                var removeBtn = document.createElement('button');
+                removeBtn.className = 'btn btn-danger btn-sm remove-column';
+                removeBtn.textContent = 'Remove';
+                item.appendChild(removeBtn);
+            }
+        };
+    });
     </script>
     {% endblock %}
 </body>

@@ -62,4 +62,4 @@ class StudentForm(forms.ModelForm):
 class StudentSubjectForm(forms.ModelForm):
     class Meta:
         model = StudentSubject
-        fields = ["student", "subject", "pdf_url", "pdf"]
+        fields = ["student", "subject", "attendance", "pdf_url", "pdf"]

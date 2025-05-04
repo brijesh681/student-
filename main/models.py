@@ -46,6 +46,7 @@ class StudentSubject(models.Model):
         Student, related_name="student_subjects", on_delete=models.CASCADE
     )
     subject = models.ForeignKey(SubjectMaster, on_delete=models.CASCADE)
+    attendance = models.CharField(max_length=25, blank=True, null=True)
     pdf = models.FileField(upload_to="subject_pdfs/", blank=True, null=True)
     pdf_url = models.URLField(blank=True, null=True)
     drive_file_id = models.CharField(max_length=255, blank=True, null=True)

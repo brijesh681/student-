@@ -105,6 +105,10 @@
                     </div>
                     <div class="row g-3 mt-3">
                         <div class="col-md-6">
+                            <label for="{{ form.pdf.id_for_label }}" class="form-label">{{ form.attendance.label }}</label>
+                            {{ form.attendance|add_class:"form-control rounded-pill" }}
+                        </div>
+                        <div class="col-md-6">
                             <label for="{{ form.pdf.id_for_label }}" class="form-label">{{ form.pdf.label }}</label>
                             {{ form.pdf|add_class:"form-control rounded-pill" }}
                         </div>
@@ -124,7 +128,37 @@
 
 <div class="container subject-list-container">
     <div class="card mb-4">
-        <div class="card-header"><div class="p-2">Assigned Subjects</div></div>
+        <div class="card-header d-flex justify-content-between align-items-center toggle-collapse"
+            data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse"
+            style="cursor: pointer;">
+            <div class="p-2 mb-0">Assigned Subjects</div>
+            <button class="btn btn-sm btn-outline-primary rounded-circle toggle-collapse" type="button"
+                data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+                <i class="fa fa-plus"></i>
+            </button>
+        </div>
+        <div id="filterCollapse" class="collapse">
+            <div class="pane m-2 d-flex justify-content-start gap-4" style="padding-left: 20px;">
+                <div>
+                    <br>
+                    <select name="batch" id="batch" multiple class="form-select" style="min-width: 200px;">
+                        {% for i in batch %}
+                        <option value="{{i.id}}" title="{{i}}">{{i|safe|truncatechars:22}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+        
+                <div>
+                    <br>
+                    <select name="subjectmaster" id="subjectmaster" multiple class="form-select" style="min-width: 200px;">
+                        {% for i in subjects_master %}
+                        <option value="{{i.id}}" title="{{i}}">{{i|safe|truncatechars:22}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        
         <div class="card-body">
             <div class="datatable table-responsive">
                 <table class="table table-bordered table-striped align-middle text-center" id="example" width="100%">
@@ -133,6 +167,7 @@
                             <th style="text-align: center;color:#0061F3;">S.No</th>
                             <th style="text-align: center;color:#0061F3;">Student</th>
                             <th style="text-align: center;color:#0061F3;">Subject</th>
+                            <th style="text-align: center;color:#0061F3;">Attendance</th>
                             <th style="text-align: center;color:#0061F3;">PDF</th>
                             <th style="text-align: center;color:#0061F3;">Action</th>
                         </tr>
@@ -143,6 +178,7 @@
                                 <td>{{ forloop.counter }}</td>
                                 <td>{{ item.student.name }}</td>
                                 <td>{{ item.subject.name }}</td>
+                                <td>{{ item.attendance}}</td>
                                 <td>
                                     
                                     {% if item.pdf_url %}
@@ -154,6 +190,12 @@
                                     {% endif %}
                                 </td>
                                 <td>
+                                    <a href="#" class="btn btn-primary btn-sm update-btn"
+                                        data-id="{{ item.id }}"
+                                        data-subject="{{ item.subject.id }}"
+                                        data-attendance="{{ item.attendance }}">
+                                        <i class="fa fa-edit"></i> Update
+                                    </a>
                                     <a href="{% url 'delete-student-subject' item.id %}" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this student?');">
                                         <i class="fa fa-trash"></i>
                                     </a>
@@ -166,6 +208,65 @@
                         {% endfor %}
                     </tbody>
                 </table>
+            </div>
+            <div id="downloadRangePending">
+                <form id="target" method="POST" action="{% url 'download_students_subject' %}" >
+                    {% csrf_token %}
+                    <input id="batch_filter" name="batch_filter" type="hidden" value="">
+                    <input id="subject_filter" name="subject_filter" type="hidden" value="">
+                    <!-- Inside the form tag -->
+                    <input type="hidden" name="selected_cloumn" id="selected_cloumn">
+
+                    <button class="btn btn-primary"
+                     type="button" data-toggle="modal" data-target="#downloadExcelModal" style="color: white;text-decoration:none">
+                        <b> Records </b>[Excel sheet] 
+                        &nbsp;<i class="fa fa-download" aria-hidden="true"></i>
+                    </button>
+                </form>
+            
+                <!-- Modal for column selection -->
+                <div class="modal fade" id="downloadExcelModal" tabindex="-1" role="dialog" aria-labelledby="downloadExcelModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="downloadExcelModalLabel">Download Excel Options</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <button type="button" class="btn btn-primary" id="downloadAllBtn">
+                                        <i class="fa fa-download"></i> As on Data
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="downloadSelectedBtn">
+                                        <i class="fa fa-download"></i> Selected Columns
+                                    </button>
+                                </div>
+                                <label>Drag and Drop to Select Columns:</label>
+                                <div class="form-group">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6>Available Columns</h6>
+                                            <div id="available-columns" class="list-group">
+                                                <!-- Fix: Use model field names -->
+                                                <div class="list-group-item" data-value="student__roll_no">Roll No.</div>
+                                                <div class="list-group-item" data-value="student__name">Name</div>
+                                                <div class="list-group-item" data-value="subject__name">Subject</div>
+                                                <div class="list-group-item" data-value="attendance">Attendance</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6>Selected Columns</h6>
+                                            <div id="selected-columns" class="list-group">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -181,7 +282,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body">
-            <p>Please upload an Excel file with columns: <strong>Roll No, Subject</strong></p>
+            <p>Please upload an Excel file with columns: <strong>Roll No, Subject, Attendance</strong></p>
             <input type="file" name="excel_file" accept=".xlsx,.xls" class="form-control" required />
           </div>
           <div class="modal-footer justify-content-center">
@@ -191,6 +292,37 @@
       </div>
     </div>
 </div>
+<div class="modal fade" id="updateModal" tabindex="-1" aria-labelledby="updateModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <form id="updateForm">
+        {% csrf_token %}
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="updateModalLabel">Update Subject Assignment</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="update-id">
+            <div class="mb-3">
+              <label class="form-label">Subject</label>
+              <select id="update-subject" class="form-select update-subject-select" style="width:100%">
+            </select>
+              
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Attendance</label>
+              <input type="text" id="update-attendance" class="form-control" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-success">Save Changes</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  
 <style>
     .student-select, .subject-select {
         height: 45px; /* Increase the height of the select inputs */
@@ -215,18 +347,7 @@
 <script>
 
 $(document).ready(function () {
-    $('#example').DataTable({
-        scrollY: "239px",       // 👈 Height for about 5 rows
-        scrollCollapse: true,
-        paging: true,
-        pageLength: 25,
-        language: {
-            searchPlaceholder: "Search...",
-            search: "",
-        }
-        
-    });
-
+    // Setup DataTable
     $(document).on('click', function (e) {
         if (!$(e.target).closest('#subjectFormCollapse, #toggleAddSubject').length) {
             $('#subjectFormCollapse').collapse('hide');
@@ -287,5 +408,281 @@ $('.delete-btn').on('click', function () {
         }
     });
 
+    $(document).ready(function () {
+        $(document).on('click', '.update-btn', function () {
+    const id = $(this).data('id');
+    const subjectId = $(this).data('subject');
+    const attendance = $(this).data('attendance');
+    const subjectText = $(this).closest('tr').find('td:nth-child(3)').text().trim(); // Get current subject name
+
+    // Fill fields
+    $('#update-id').val(id);
+    $('#update-attendance').val(attendance);
+
+    // Clear previous selection
+    $('#update-subject').empty();
+
+    // Add selected option and trigger change
+    let newOption = new Option(subjectText, subjectId, true, true);
+    $('#update-subject').append(newOption).trigger('change');
+
+    // Show modal
+    $('#updateModal').modal('show');
+});
+
+    $('#updateForm').submit(function (e) {
+        e.preventDefault();
+        const id = $('#update-id').val();
+        const subject = $('#update-subject').val();
+        const attendance = $('#update-attendance').val();
+        const csrfToken = $('input[name=csrfmiddlewaretoken]').val();
+
+        $.ajax({
+            url: `/update-student-subject/${id}/`,
+            type: 'POST',
+            headers: { "X-CSRFToken": csrfToken },
+            data: {
+                subject: subject,
+                attendance: attendance
+            },
+            success: function () {
+                $('#updateModal').modal('hide');
+                location.reload();
+            },
+            error: function () {
+                alert('Update failed. Try again.');
+            }
+        });
+    });
+});
+$('.update-subject-select').select2({
+    dropdownParent: $('#updateModal'),  // Ensures dropdown works inside modal
+    width: '100%',
+    placeholder: 'Select Subject...',
+    ajax: {
+        url: "{% url 'subject-autocomplete' %}",  // Make sure this endpoint exists
+        dataType: 'json',
+        delay: 250,
+        data: function (params) {
+            return {
+                q: params.term,
+            };
+        },
+        processResults: function (data) {
+            return {
+                results: data.results,
+            };
+        },
+        cache: true
+    }
+});
+
+$('.update-btn').on('click', function () {
+    const id = $(this).data('id');
+    const subjectId = $(this).data('subject');
+    const attendance = $(this).data('attendance');
+    const subjectText = $(this).closest('tr').find('td:nth-child(3)').text().trim(); // Get current subject name
+
+    // Fill fields
+    $('#update-id').val(id);
+    $('#update-attendance').val(attendance);
+
+    // Clear previous selection
+    $('#update-subject').empty();
+
+    // Add selected option and trigger change
+    let newOption = new Option(subjectText, subjectId, true, true);
+    $('#update-subject').append(newOption).trigger('change');
+
+    // Show modal
+    $('#updateModal').modal('show');
+});
+
 </script>
+<script type="text/javascript">
+    const deleteUrlTemplate = "{% url 'delete-student-subject' 0 %}"; // Placeholder URL
+</script>
+
+<script>
+    $(document).ready(function () {
+        const $filterCollapse = $('#filterCollapse');
+        const $icon = $('.toggle-collapse i');
+    
+        $('.toggle-collapse').on('click', function (e) {
+    const isExpanded = $filterCollapse.hasClass('show');
+
+    // Toggle collapse
+    $filterCollapse.collapse('toggle');
+
+    // Change icon immediately
+    $icon.toggleClass('fa-plus fa-minus');
+
+    // Optional: Clear filter if collapsing
+    if (isExpanded) {
+        $('#batch').val(null).trigger('change');
+    }
+
+    e.preventDefault();
+});
+
+    
+        // Trigger collapse toggle when clicking header or button
+        $('.toggle-collapse').on('click', function (e) {
+            // Only manually toggle if it's NOT the button (Bootstrap already handles the button)
+            if (!$(e.target).closest('button').length && !$(e.target).is('button')) {
+                $filterCollapse.collapse('toggle');
+            }
+        });
+    
+        // Initialize select2
+        $('#batch').select2({
+            placeholder: "Select Batches",
+            width: '100%'
+        });
+        $('#subjectmaster').select2({
+            placeholder: "Select Subjects",
+            width: '100%'
+        });
+        const dataTable = $('#example').DataTable({
+            scrollY: "239px",
+            scrollCollapse: true,
+            paging: true,
+            pageLength: 25,
+            language: {
+                searchPlaceholder: "Search...",
+                search: "",
+            }
+        });
+        $('#batch, #subjectmaster').on('change', function () {
+    const selectedBatches = $('#batch').val() || [];  // Get the selected batches
+    const selectedSubject = $('#subjectmaster').val() || [];  // Get the selected subject
+
+    $.ajax({
+        url: "{% url 'student_subjectlist_ajax' %}",
+        type: "GET",
+        data: {
+            'batch[]': selectedBatches,
+            'subject[]': selectedSubject
+        },
+        success: function (response) {
+            dataTable.clear();
+
+            if (response && response.data && response.data.length > 0) {
+                response.data.forEach((student, index) => {
+                    const pdfUrl = student.pdf_url ? 
+                        `<a href="${student.pdf_url}" target="_blank">
+                            <img src="{% static 'images/sheet.png' %}" alt="PDF" style="width: 30px; height: 30px; margin-right: 5px;"/><i class="fa fa-eye"></i>
+                        </a>` : 
+                        `<span class="text-muted">
+                            <img src="{% static 'images/documents.png' %}" style="width: 30px; height: 30px; margin-right: 5px;"/>
+                        </span>No File`;
+
+                    const editButton = `<a href="#" class="btn btn-primary btn-sm update-btn"
+                        data-id="${student.id}"
+                        data-subject="${student.sub_id}"
+                        data-attendance="${student.attendance}">
+                        <i class="fa fa-edit"></i> Update
+                    </a>`;
+
+                    const deleteUrl = deleteUrlTemplate.replace('0', student.id);
+                    const deleteButton = `<a href="${deleteUrl}" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this student?');">
+                        <i class="fa fa-trash"></i>
+                    </a>`;
+
+                    dataTable.row.add([
+                        index + 1,
+                        student.name,
+                        student.subject,
+                        student.attendance,
+                        pdfUrl,
+                        `${editButton} ${deleteButton}`
+                    ]);
+                });
+            } else {
+                // Add an empty row saying no records
+                dataTable.row.add([
+                    '', '', '', '', '', '<span class="text-muted">No data available for the selected filters.</span>'
+                ]);
+            }
+
+            dataTable.draw();  // Refresh the table
+        },
+        error: function (xhr, status, error) {
+            console.error('AJAX error:', error);
+        }
+    });
+});
+
+    });
+</script>
+    
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+<!-- jQuery code for submitting the form with selected columns -->
+<script>
+    $('#downloadSelectedBtn').on('click', function () {
+        let selectedColumns = $('#selected-columns .list-group-item').map(function () {
+            return $(this).data('value');
+        }).get();
+        $('#selected_cloumn').val(selectedColumns.join(','))
+        if (selectedColumns.length===0){
+            alert("Please Select At Least One Column !!!")
+        }else{
+            $('#target').submit();
+        }
+    });
+    // Add onclick to download all data 
+    $('#downloadAllBtn').on('click', function () {
+        $('#selected_cloumn').val('')
+        $('#target').submit();
+    });
+</script>   
+<script>
+    document.addEventListener('DOMContentLoaded', (event) => {
+        var sortableAvailable = new Sortable(document.getElementById('available-columns'), {
+            group: {
+                name: 'shared',
+                pull: 'clone',
+                put: false 
+            },
+            animation: 150,
+            sort: false 
+        });
+    
+        var sortableSelected = new Sortable(document.getElementById('selected-columns'), {
+            group: {
+                name: 'shared',
+                pull: true,
+                put: true
+            },
+            animation: 150,
+        });
+    
+        // Add event listener to dynamically add remove button to selected columns
+        document.getElementById('selected-columns').addEventListener('click', function(event) {
+            if (event.target.classList.contains('remove-column')) {
+                event.target.parentElement.remove();
+            }
+        });
+    
+        // Append remove button when a new column is selected
+        sortableSelected.options.onAdd = function (evt) {
+            var item = evt.item;
+            if (!item.querySelector('.remove-column')) {
+                var removeBtn = document.createElement('button');
+                removeBtn.className = 'btn btn-danger btn-sm remove-column';
+                removeBtn.textContent = 'Remove';
+                item.appendChild(removeBtn);
+            }
+        };
+    });
+    $("#target").click(function() {
+        $("#batch_filter").val($("#batch").val());
+        $("#subject_filter").val($("#subjectmaster").val());
+      });
+
+</script>
+
+    
+
 {% endblock %}

@@ -15,8 +15,11 @@
                 <label for="password" class="form-label">Password</label>
                 <input type="password" class="form-control" name="password" id="password" required autocomplete="current-password">
             </div>
-            <button type="submit" class="btn btn-primary w-100">Login</button>
-
+            <button type="submit" id="loginBtn" class="btn btn-primary w-100">
+                <span id="btnText">Login</span>
+                <span id="spinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+            </button>
+            
             <!-- Add horizontal alignment for both links -->
             <div class="d-flex justify-content-between mt-3">
                 <a href="{% url 'register' %}" class="text-decoration-none">Create Account</a>
@@ -29,28 +32,39 @@
 </div>
 
 <script>
-
-document.getElementById('loginForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    const form = $(this);
-    const formData = form.serialize();
-
-    $.ajax({
-        url: "{% url 'login' %}",
-        type: "POST",
-        data: formData,
-        headers: { "X-CSRFToken": $('input[name=csrfmiddlewaretoken]').val() },
-        success: function (data) {
-            if (data.success) {
-                window.location.href = data.redirect_url;
-            } else {
-                $('#errorMsg').text(data.error).show();
+    document.getElementById('loginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+    
+        // Show spinner
+        document.getElementById('spinner').classList.remove('d-none');
+        document.getElementById('btnText').textContent = 'Logging in...';
+    
+        const form = $(this);
+        const formData = form.serialize();
+    
+        $.ajax({
+            url: "{% url 'login' %}",
+            type: "POST",
+            data: formData,
+            headers: { "X-CSRFToken": $('input[name=csrfmiddlewaretoken]').val() },
+            success: function (data) {
+                if (data.success) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    $('#errorMsg').text(data.error).show();
+                    // Hide spinner
+                    document.getElementById('spinner').classList.add('d-none');
+                    document.getElementById('btnText').textContent = 'Login';
+                }
+            },
+            error: function () {
+                $('#errorMsg').text("An error occurred. Please try again.").show();
+                // Hide spinner
+                document.getElementById('spinner').classList.add('d-none');
+                document.getElementById('btnText').textContent = 'Login';
             }
-        },
-        error: function () {
-            $('#errorMsg').text("An error occurred. Please try again.").show();
-        }
+        });
     });
-});
-</script>
+    </script>
+    
 {% endblock %}

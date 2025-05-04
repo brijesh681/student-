@@ -60,9 +60,6 @@ def login_view(request):
         # Handle POST request (login logic)
         email = request.POST["email"]
         password = request.POST["password"]
-        print(password)
-        print(email)
-        print(authenticate(request, username=email, password=password))
         user = authenticate(request, username=email, password=password)
         if user is not None:
             login(request, user)
@@ -480,6 +477,7 @@ def delete_batch(request, batch_id):
     # Redirect to the batch list page
     return redirect("batch_list_and_add")
 
+
 @login_required
 def student_list_add_view(request):
     form = StudentForm()
@@ -491,14 +489,60 @@ def student_list_add_view(request):
             return redirect("student_list_add")
         else:
             messages.error(request, "Failed to add student. Please check the form.")
-
-    students = Student.objects.select_related("batch").all().order_by("created_at")
+    batch=Batch.objects.all()
+    students = Student.objects.all()
     context = {
         "form": form,
+        "batch":batch,
         "students": students,
     }
     return render(request, "main/student_list_add.html", context)
 
+
+def student_list_ajax(request):
+    if request.method == "GET" and request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        batch_ids = request.GET.getlist('batch[]')
+        
+        if batch_ids:
+            students = Student.objects.filter(batch__id__in=batch_ids)
+        else:
+            students = Student.objects.all()
+        data = []
+        for student in students:
+            data.append({
+                'roll_no': student.roll_no,
+                'name': student.name,
+                'email': student.email if student.email else "N/A",
+                'batch': student.batch.name if student.batch else "N/A",
+            })
+
+        return JsonResponse({'data': data}, status=200)
+
+    return JsonResponse({'error': 'Invalid request'}, status=400)
+
+def student_subjectlist_ajax(request):
+    if request.method == "GET" and request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        batch_ids = request.GET.getlist('batch[]')
+        subject_ids = request.GET.getlist('subject[]')
+        studentsubject_list=StudentSubject.objects.select_related("student", "subject")
+        if batch_ids:
+            studentsubject_list = studentsubject_list.filter(student__batch__in=batch_ids)
+        if subject_ids:
+            studentsubject_list=studentsubject_list.filter(subject__id__in=subject_ids)
+        data = []
+        for student in studentsubject_list:
+            data.append({
+                'id': student.id,
+                'sub_id': student.subject.id,
+                'subject': student.subject.name,
+                'name': student.student.name,
+                'attendance': student.attendance,
+                'pdf_url': student.pdf_url if student.pdf_url else "",
+            })
+        return JsonResponse({'data': data}, status=200)
+
+    return JsonResponse({'error': 'Invalid request'}, status=400)
+  
 @login_required
 def delete_student(request, pk):
     student = get_object_or_404(Student, pk=pk)
@@ -654,7 +698,9 @@ def upload_students(request):
 
 @login_required
 def student_subject_list(request):
-    subjects = StudentSubject.objects.select_related("student", "subject").all()
+    subjects = StudentSubject.objects.all()
+    subjects_master = SubjectMaster.objects.all()
+    batch = Batch.objects.all()
     form = StudentSubjectForm()
 
     if request.method == "POST":
@@ -730,7 +776,9 @@ def student_subject_list(request):
 
     context = {
         "form": form,
+        "batch": batch,
         "subjects": subjects,
+        "subjects_master":subjects_master,
     }
     return render(request, "main/student_subject_list.html", context)
 
@@ -1078,70 +1126,62 @@ def upload_student_subjects(request):
             wb = openpyxl.load_workbook(excel_file)
             sheet = wb.active
             header = [cell.value for cell in sheet[1]]
-
-            if "Roll No" not in header or "Subject" not in header:
-                messages.error(
-                    request, 'Excel file must contain "Roll No" and "Subject" columns.'
-                )
+            
+            try:
+                roll_no_index = header.index("Roll No")
+                subject_index = header.index("Subject")
+                attendance_index = header.index("Attendance")
+            except ValueError as ve:
+                messages.error(request, f"Missing expected header: {ve}")
                 return redirect("student_subject_list")
 
-            roll_no_index = header.index("Roll No")
-            subject_index = header.index("Subject")
-
-            for i, row in enumerate(
-                sheet.iter_rows(min_row=2, values_only=True), start=2
-            ):
-                roll_no = str(row[roll_no_index]).strip()
-                subject_name = str(row[subject_index]).strip()
+            for i, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
+                roll_no = str(row[roll_no_index]).strip() if row[roll_no_index] else ""
+                subject_name = str(row[subject_index]).strip() if row[subject_index] else ""
+                attendance = str(row[attendance_index]).strip() if row[attendance_index] else ""
 
                 if not roll_no or not subject_name:
-                    errors.append(
-                        {
-                            "row": i,
-                            "remark": "Fail",
-                            "reason": "Missing Roll No or Subject",
-                        }
-                    )
+                    errors.append({
+                        "row": i,
+                        "remark": "Fail",
+                        "reason": "Missing Roll No or Subject",
+                    })
                     continue
 
                 try:
                     student = Student.objects.get(roll_no=roll_no)
                 except Student.DoesNotExist:
-                    errors.append(
-                        {
-                            "row": i,
-                            "remark": "Fail",
-                            "reason": f'Student with roll no "{roll_no}" not found',
-                        }
-                    )
+                    errors.append({
+                        "row": i,
+                        "remark": "Fail",
+                        "reason": f'Student with roll no "{roll_no}" not found',
+                    })
                     continue
 
                 try:
                     subject = SubjectMaster.objects.get(name=subject_name)
                 except SubjectMaster.DoesNotExist:
-                    errors.append(
-                        {
-                            "row": i,
-                            "remark": "Fail",
-                            "reason": f'Subject "{subject_name}" not found',
-                        }
-                    )
+                    errors.append({
+                        "row": i,
+                        "remark": "Fail",
+                        "reason": f'Subject "{subject_name}" not found',
+                    })
                     continue
 
-                if StudentSubject.objects.filter(
-                    student=student, subject=subject
-                ).exists():
-                    errors.append(
-                        {
-                            "row": i,
-                            "remark": "Fail",
-                            "reason": "Duplicate student-subject entry",
-                        }
-                    )
+                if StudentSubject.objects.filter(student=student, subject=subject).exists():
+                    errors.append({
+                        "row": i,
+                        "remark": "Fail",
+                        "reason": "Duplicate student-subject entry",
+                    })
                     continue
 
-                # Create StudentSubject entry
-                StudentSubject.objects.create(student=student, subject=subject)
+                # Create StudentSubject entry with attendance
+                StudentSubject.objects.create(
+                    student=student,
+                    subject=subject,
+                    attendance=attendance
+                )
                 success_count += 1
 
             # Write errors to CSV
@@ -1163,9 +1203,10 @@ def upload_student_subjects(request):
                 messages.error(
                     request, f"{len(errors)} rows failed. Error report generated."
                 )
-            use_for="Student Subject"
-            send_upload_report(use_for,
-                errors, request.user.username, request.user.email, error_csv_path
+
+            use_for = "Student Subject"
+            send_upload_report(
+                use_for, errors, request.user.username, request.user.email, error_csv_path
             )
 
         except Exception as e:
@@ -1173,3 +1214,96 @@ def upload_student_subjects(request):
             return redirect("student_subject_list")
 
     return redirect("student_subject_list")
+
+
+def update_student_subject(request, pk):
+    if request.method == "POST":
+        try:
+            subject_id = request.POST.get("subject")
+            attendance = request.POST.get("attendance")
+            student_subject = StudentSubject.objects.get(pk=pk)
+
+            if subject_id:
+                subject = SubjectMaster.objects.get(pk=subject_id)
+                student_subject.subject = subject
+
+            student_subject.attendance = attendance
+            student_subject.save()
+            return JsonResponse({"success": True})
+        except Exception as e:
+            return JsonResponse({"success": False, "error": str(e)}, status=400)
+        
+
+from django.utils.translation import gettext_lazy as _
+from django.views.decorators.http import require_POST
+from djqscsv import render_to_csv_response
+
+@require_POST
+def download_students(request):
+    batch_filter = [i for i in request.POST.get('batch_filter', '').split(',') if i]
+    if batch_filter:
+        student_list = Student.objects.filter(batch__in=batch_filter)
+    else:
+        student_list = Student.objects.all()
+
+    field_header_map = {
+        'roll_no': _('Roll No.'),
+        'name': _('Name'),
+        'email': _('Email'),
+        'batch__name': _('Batch'),
+    }
+
+    selected_columns = request.POST.get('selected_cloumn', '').strip()
+    if selected_columns:
+        field_names = [f.strip() for f in selected_columns.split(',') if f.strip() in field_header_map]
+    else:
+        # Default to all columns
+        field_names = list(field_header_map.keys())
+
+    # Filter header map based on selected fields
+    filtered_field_header_map = {key: field_header_map[key] for key in field_names}
+
+    queryset = student_list.values(*field_names).order_by('id')
+
+    return render_to_csv_response(
+        queryset,
+        append_datestamp=True,
+        filename='Student_List',
+        field_header_map=filtered_field_header_map
+    )
+ 
+@require_POST
+def download_students_subject(request):
+    batch_ids = [i for i in request.POST.get('batch_filter', '').split(',') if i]
+    subject_ids= [i for i in request.POST.get('subject_filter', '').split(',') if i]
+    studentsubject_list=StudentSubject.objects.select_related("student", "subject")
+    if batch_ids:
+        studentsubject_list = studentsubject_list.filter(student__batch__in=batch_ids)
+    if subject_ids:
+        studentsubject_list=studentsubject_list.filter(subject__id__in=subject_ids)
+    field_header_map = {
+        'student__roll_no': _('Roll No.'),
+        'student__name': _('Name'),
+        'subject__name': _('Subject'),
+        'attendance': _('Attendance'),
+    }
+
+    selected_columns = request.POST.get('selected_cloumn', '').strip()
+    if selected_columns:
+        field_names = [f.strip() for f in selected_columns.split(',') if f.strip() in field_header_map]
+    else:
+        # Default to all columns
+        field_names = list(field_header_map.keys())
+
+    # Filter header map based on selected fields
+    filtered_field_header_map = {key: field_header_map[key] for key in field_names}
+
+    queryset = studentsubject_list.values(*field_names).order_by('id')
+
+    return render_to_csv_response(
+        queryset,
+        append_datestamp=True,
+        filename='Student_subject_List',
+        field_header_map=filtered_field_header_map
+    )
+ 
