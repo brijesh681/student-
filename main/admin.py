@@ -8,7 +8,7 @@ from .models import (
     Student,
     StudentSubject,
     SubjectMaster,
-    User,
+    User,InternalquestionList,Subsubject
 )
 
 admin.site.register(User, UserAdmin)
@@ -17,6 +17,8 @@ admin.site.register(SubjectMaster)
 admin.site.register(StudentSubject)
 admin.site.register(OTPVerification)
 admin.site.register(Batch)
+admin.site.register(InternalquestionList)
+admin.site.register(Subsubject)
 
 
 @admin.register(EmailList)

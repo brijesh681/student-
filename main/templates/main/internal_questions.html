@@ -1,0 +1,425 @@
+{% extends 'main/base2.html' %}
+{% load static %}
+{% load widget_tweaks %}
+{% block content %}
+<style>
+    #example tbody tr:nth-child(odd) { background-color: #FFFFFF; }
+    #example tbody tr:nth-child(even) { background-color: #F9F9F9; }
+    .add-email-btn-container {
+        position: fixed;
+        top: 70px;
+        right: 20px;
+        z-index: 1050;
+    }
+    .table-container {
+        height: 400px;
+        overflow-y: auto;
+        display: block;
+    }
+    .table-container table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+        table-layout: auto;
+    }
+    .table-container thead th {
+        position: sticky;
+        top: 0;
+        background-color: #F3F6FB;
+        color: #0061F3;
+        font-weight: bold;
+        z-index: 2;
+    }
+    .dataTables_filter { margin-bottom: 25px; }
+    .table-bordered {
+        border: 1px solid #e3e6ec;
+        border-radius: 5px;
+    }
+    table.dataTable { box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
+    table.table-bordered.dataTable th,
+    table.table-bordered.dataTable td {
+        border-left-width: 1px;
+        padding: 10px 18px;
+    }
+    table.dataTable thead th {
+        padding: 12px 18px;
+        border-bottom: 1px solid #111;
+    }
+    table.table-bordered.dataTable tbody tr:hover {
+        background-color: #f0f8ff;
+    }
+    .email-list-container {
+        margin-top: 70px;
+        padding-top: 25px;
+    }
+    .container.mt-3.mb-4 {
+        margin-top: 10px;
+        margin-bottom: 20px;
+    }
+    .btn-primary:hover, .btn-success:hover { opacity: 0.9; }
+    .btn-success { background-color: #28a745; border-color: #28a745; }
+    .btn-danger { background-color: #dc3545; border-color: #dc3545; }
+    .btn-primary { background-color: #0061F3; border-color: #0061F3; }
+    .card { box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); }
+    .dt-column-sno { width: 50px !important; min-width: 50px; max-width: 50px; }
+    .dt-column-subject { width: 120px !important; min-width: 120px; max-width: 120px; }
+    .dt-column-subsubject { width: 120px !important; min-width: 120px; max-width: 120px; }
+    .dt-column-level { width: 100px !important; min-width: 100px; max-width: 100px; }
+    .dt-column-where { width: 100px !important; min-width: 100px; max-width: 100px; }
+    .dt-column-when { width: 80px !important; min-width: 80px; max-width: 80px; }
+    .dt-column-actions { width: 100px !important; min-width: 100px; max-width: 100px; }
+    .dt-column-question { width: auto !important; min-width: 200px; }
+    th.dt-column-question, td.dt-column-question { white-space: normal !important; word-wrap: break-word; }
+    .filter-container { margin-bottom: 20px; }
+    .filter-container select { width: 100%; }
+</style>
+
+<div class="container mt-3 mb-4">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<div class="d-flex justify-content-end align-items-center px-2 add-email-btn-container">
+    <button class="btn btn-success me-4" data-bs-toggle="modal" data-bs-target="#uploadQuestionsModal">
+        <i class="fa fa-upload"></i> Upload Questions
+    </button>
+    <button id="toggleAddEmail" data-toggle="collapse" data-target="#questionFormCollapse" class="btn btn-primary" type="button">
+        <i class="fa fa-plus"></i> Add Question
+    </button>
+</div>
+
+<div class="container">
+    <div id="questionFormCollapse" class="collapse mt-3">
+        <div class="card shadow-sm border-0 mb-5">
+            <div class="card-header" style="background-color: #F8F9FA; color: #0061F3;">
+                <h5 class="mb-0"><i class="fa fa-book"></i> Add Question</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="question-form" class="p-4 border rounded bg-light shadow-sm">
+                    {% csrf_token %}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.question.label_tag }}
+                                {{ form.question|add_class:"form-control" }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.level.label_tag }}
+                                {{ form.level|add_class:"form-select" }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.where.label_tag }}
+                                {{ form.where|add_class:"form-control" }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.when.label_tag }}
+                                {{ form.when|add_class:"form-control" }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="id_subject">Subject</label>
+                                <select id="subject" name="subject" class="form-select" required>
+                                    <option value="">Select Subject</option>
+                                    {% for subject in subjects %}
+                                        <option value="{{ subject.id }}" {% if subject.id == form.subject.value %}selected{% endif %}>{{ subject.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="id_subsubject">Subsubject</label>
+                                <select id="subsubject" name="subsubject" class="form-select" required>
+                                    <option value="">Select Subsubject</option>
+                                    {% for subsubject in subsubjects %}
+                                        <option value="{{ subsubject.id }}" {% if subsubject.id == form.subsubject.value %}selected{% endif %}>{{ subsubject.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button class="btn btn-success px-4 rounded-pill" type="submit">
+                            <i class="fa fa-check"></i> Submit
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container email-list-container">
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center toggle-collapse"
+            data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse"
+            style="cursor: pointer;">
+            <div class="p-2 mb-0">Questions List</div>
+            <button class="btn btn-sm btn-outline-primary rounded-circle toggle-collapse" type="button"
+                data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+                <i class="fa fa-plus"></i>
+            </button>
+        </div>
+        <div class="card-body">
+            <div id="filterCollapse" class="collapse" class="filter-container">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label for="filter-subject">Subject</label>
+                        <select id="filter-subject" class="form-select">
+                            <option value="">All Subjects</option>
+                            {% for subject in subjects %}
+                                <option value="{{ subject.id }}">{{ subject.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filter-subsubject">Subsubject</label>
+                        <select id="filter-subsubject" class="form-select">
+                            <option value="">All Subsubjects</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filter-level">Level</label>
+                        <select id="filter-level" class="form-select">
+                            <option value="">All Levels</option>
+                            {% for level in levels %}
+                                <option value="{{ level }}">{{ level }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filter-where">Where</label>
+                        <select id="filter-where" class="form-select">
+                            <option value="">All Exams</option>
+                            {% for where in wheres %}
+                                <option value="{{ where }}">{{ where }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="table table-bordered table-striped align-middle text-center mb-0" id="example" style="width: 100%;">
+                    <thead class="table-header-fixed">
+                        <tr>
+                            <th class="dt-column-sno">S.No</th>
+                            <th class="dt-column-question">Question</th>
+                            <th class="dt-column-subject">Subject</th>
+                            <th class="dt-column-subsubject">Sub-Subject</th>
+                            <th class="dt-column-level">Level</th>
+                            <th class="dt-column-where">Where</th>
+                            <th class="dt-column-when">When</th>
+                            <th class="dt-column-actions">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="uploadQuestionsModal" tabindex="-1" aria-labelledby="uploadQuestionsModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" enctype="multipart/form-data" action="{% url 'upload_internal_questions' %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="uploadQuestionsModalLabel">Upload Internal Questions (Excel)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        Please upload an Excel file with the following columns:<br>
+                        <strong>Question, Level, Subject, Sub-Subject, Where, When</strong><br>
+                        <small class="text-muted">
+                            *Subject Name does not need to be exact – close matches will be accepted (e.g., "maths" for "Mathematics").
+                        </small>
+                    </p>
+                    <input type="file" name="excel_file" accept=".xlsx,.xls" class="form-control" required />
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="submit" class="btn btn-primary">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function () {
+    $('#question-form').find('input, select').each(function() {
+        if (!$(this).attr('required')) {
+            $(this).attr('required', true);
+        }
+    });
+    const $filterCollapse = $('#filterCollapse');
+        const $icon = $('.toggle-collapse i');
+    
+        $('.toggle-collapse').on('click', function (e) {
+    const isExpanded = $filterCollapse.hasClass('show');
+
+    // Toggle collapse
+    $filterCollapse.collapse('toggle');
+
+    // Change icon immediately
+    $icon.toggleClass('fa-plus fa-minus');
+    e.preventDefault();
+});
+
+    
+        // Trigger collapse toggle when clicking header or button
+        $('.toggle-collapse').on('click', function (e) {
+            // Only manually toggle if it's NOT the button (Bootstrap already handles the button)
+            if (!$(e.target).closest('button').length && !$(e.target).is('button')) {
+                $filterCollapse.collapse('toggle');
+                $('#filter-subject').val('').trigger('change');  // All Subjects
+                $('#filter-subsubject').val('').trigger('change');  // All Subsubjects
+                $('#filter-level').val('').trigger('change');  // All Levels
+                $('#filter-where').val('').trigger('change');  // All Exams
+
+                // Redraw the DataTable with the updated filter values
+                table.draw();
+            }
+        });
+    // Initialize DataTables with server-side processing
+    var table = $('#example').DataTable({
+        serverSide: true,
+        ajax: {
+            url: '{% url "add_and_list_questions" %}',
+            type: 'GET',
+            data: function(d) {
+                d.csrfmiddlewaretoken = '{{ csrf_token }}';
+                d.filter_subject = $('#filter-subject').val();
+                d.filter_subsubject = $('#filter-subsubject').val();
+                d.filter_level = $('#filter-level').val();
+                d.filter_where = $('#filter-where').val();
+            }
+        },
+        columns: [
+            { data: 's_no', searchable: false, orderable: false, width: '50px' },
+            { data: 'question', width: 'auto' },
+            { data: 'subject', width: '120px' },
+            { data: 'subsubject', width: '120px' },
+            { data: 'level', width: '100px' },
+            { data: 'where', width: '100px' },
+            { data: 'when', width: '80px' },
+            { data: 'actions', searchable: false, orderable: false, width: '100px' }
+        ],
+        pageLength: 25,
+        scrollY: "239px",
+        scrollCollapse: true,
+        language: {
+            searchPlaceholder: "Search questions...",
+            search: "",
+        },
+        autoWidth: false,
+        columnDefs: [
+            { className: 'dt-column-sno', targets: 0 },
+            { className: 'dt-column-question', targets: 1 },
+            { className: 'dt-column-subject', targets: 2 },
+            { className: 'dt-column-subsubject', targets: 3 },
+            { className: 'dt-column-level', targets: 4 },
+            { className: 'dt-column-where', targets: 5 },
+            { className: 'dt-column-when', targets: 6 },
+            { className: 'dt-column-actions', targets: 7 }
+        ]
+    });
+
+    // Filter handling
+    $('#filter-subject, #filter-subsubject, #filter-level, #filter-where').change(function() {
+        table.draw();
+    });
+
+    // AJAX to load subsubjects for filter
+    $('#filter-subject').change(function() {
+        var subject_id = $(this).val();
+        if (subject_id) {
+            $.ajax({
+                url: '{% url "add_and_list_questions" %}',
+                data: {
+                    'subject_id': subject_id,
+                    'csrfmiddlewaretoken': '{{ csrf_token }}'
+                },
+                dataType: 'json',
+                success: function(data) {
+                    $('#filter-subsubject').empty();
+                    $('#filter-subsubject').append('<option value="">All Subsubjects</option>');
+                    $.each(data.subsubjects, function(index, subsubject) {
+                        $('#filter-subsubject').append('<option value="' + subsubject.id + '">' + subsubject.name + '</option>');
+                    });
+                    table.draw();
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching subsubjects:', error);
+                    $('#filter-subsubject').empty();
+                    $('#filter-subsubject').append('<option value="">No subsubjects available</option>');
+                }
+            });
+        } else {
+            $('#filter-subsubject').empty();
+            $('#filter-subsubject').append('<option value="">All Subsubjects</option>');
+            table.draw();
+        }
+    });
+
+    // AJAX to load subsubjects for form
+    $('#subject').change(function() {
+        var subject_id = $(this).val();
+        if (subject_id) {
+            $.ajax({
+                url: '{% url "add_and_list_questions" %}',
+                data: {
+                    'subject_id': subject_id,
+                    'csrfmiddlewaretoken': '{{ csrf_token }}'
+                },
+                dataType: 'json',
+                success: function(data) {
+                    $('#subsubject').empty();
+                    $('#subsubject').append('<option value="">Select Subsubject</option>');
+                    $.each(data.subsubjects, function(index, subsubject) {
+                        $('#subsubject').append('<option value="' + subsubject.id + '">' + subsubject.name + '</option>');
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching subsubjects:', error);
+                    $('#subsubject').empty();
+                    $('#subsubject').append('<option value="">No subsubjects available</option>');
+                }
+            });
+        } else {
+            $('#subsubject').empty();
+            $('#subsubject').append('<option value="">Select Subsubject</option>');
+        }
+    });
+
+    $(document).on('click', function (e) {
+        var $target = $(e.target);
+        var $formCard = $('#questionFormCollapse');
+        var $button = $('#toggleAddEmail');
+        if (!$target.closest('#questionFormCollapse').length && !$target.closest('#toggleAddEmail').length) {
+            if ($formCard.hasClass('show')) {
+                $formCard.collapse('hide');
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

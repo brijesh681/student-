@@ -38,8 +38,17 @@ class SubjectMaster(models.Model):
 
     def __str__(self):
         return self.name
-
-
+class Schoolname(models.Model):
+    name = models.CharField(max_length=200, unique=True)
+    def __str__(self):
+        return self.name
+    
+class Department(models.Model):
+    school = models.ForeignKey(Schoolname, on_delete=models.CASCADE)
+    name = models.CharField(max_length=200, unique=True)
+    def __str__(self):
+        return self.name
+    
 # 4. StudentSubject model (student ka subject + PDF)
 class StudentSubject(models.Model):
     student = models.ForeignKey(
@@ -94,3 +103,32 @@ class EmailList(models.Model):
     class Meta:
         verbose_name = "Email List"
         verbose_name_plural = "Email Lists"
+
+# 3. SubjectMaster model (subject list)
+class Subsubject(models.Model):
+    subject=models.ForeignKey(SubjectMaster, on_delete=models.CASCADE)
+    name = models.CharField(max_length=100, unique=True)
+    def __str__(self):
+        return self.name
+
+
+class InternalquestionList(models.Model):
+    Level = (
+        ("Easy", "Easy"),
+        ("Moderate", "Moderate"),
+        ("Difficult", "Difficult"),
+    )
+    question = models.CharField(max_length=500, blank=True, null=True)
+    level = models.CharField(choices=Level ,max_length=50, null=True, blank=True)
+    subject = models.ForeignKey(SubjectMaster, on_delete=models.CASCADE)
+    subsubject = models.ForeignKey(Subsubject,on_delete=models.CASCADE,null=True)
+    where = models.CharField(max_length=50, blank=True, null=True)
+    when = models.CharField(max_length=50, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)  # Timestamp of when the email was added
+
+    def __str__(self):
+        return f"{self.subject.name} - {self.subsubject} - {self.level}"
+
+    class Meta:
+        verbose_name = "Internal Questions List"
+        verbose_name_plural = "Internal Questions List"

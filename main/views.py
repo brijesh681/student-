@@ -1306,4 +1306,286 @@ def download_students_subject(request):
         filename='Student_subject_List',
         field_header_map=filtered_field_header_map
     )
- 
+from django.core.paginator import Paginator
+from django.db.models import Q
+def add_and_list_questions(request):
+    subjects = SubjectMaster.objects.all()
+    subsubjects = Subsubject.objects.none()
+    # Get distinct levels and wheres
+    levels = InternalquestionList.objects.values_list('level', flat=True).distinct()
+    wheres = InternalquestionList.objects.values_list('where', flat=True).distinct()
+    
+    if request.method == 'POST':
+        try:
+            form = InternalquestionForm(request.POST)
+            if form.is_valid():
+                question = form.save(commit=False)
+                subject_id = request.POST.get('subject')
+                subsubject_id = request.POST.get('subsubject')
+                if subject_id:
+                    question.subject_id = subject_id
+                if subsubject_id:
+                    question.subsubject_id = subsubject_id
+                question.save()
+                messages.success(request, "Question added successfully.")
+                return redirect('add_and_list_questions')
+            else:
+                messages.error(request, f"Form validation failed: {form.errors}")
+        except Exception as e:
+            messages.error(request, f"Error adding question: {str(e)}")
+    else:
+        form = InternalquestionForm()
+
+    # Handle AJAX for subsubjects
+    if request.headers.get("x-requested-with") == "XMLHttpRequest" and request.method == 'GET' and 'subject_id' in request.GET:
+        try:
+            subject_id = request.GET.get('subject_id')
+            if subject_id:
+                subsubjects = Subsubject.objects.filter(subject_id=subject_id)
+                return JsonResponse({'subsubjects': list(subsubjects.values('id', 'name'))})
+            else:
+                return JsonResponse({'subsubjects': [], 'error': 'Missing subject ID'}, status=400)
+        except Exception as e:
+            return JsonResponse({'subsubjects': [], 'error': f"Failed to fetch subsubjects: {str(e)}"}, status=500)
+
+    # Handle DataTables server-side processing
+    if request.headers.get("x-requested-with") == "XMLHttpRequest" and 'draw' in request.GET:
+        try:
+            draw = int(request.GET.get('draw'))
+            start = int(request.GET.get('start'))
+            length = int(request.GET.get('length'))
+            search_value = request.GET.get('search[value]')
+            filter_subject = request.GET.get('filter_subject')
+            filter_subsubject = request.GET.get('filter_subsubject')
+            filter_level = request.GET.get('filter_level')
+            filter_where = request.GET.get('filter_where')
+
+            # Base queryset
+            queryset = InternalquestionList.objects.select_related('subject', 'subsubject')
+
+            # Apply filters
+            if filter_subject:
+                queryset = queryset.filter(subject_id=filter_subject)
+            if filter_subsubject:
+                queryset = queryset.filter(subsubject_id=filter_subsubject)
+            if filter_level:
+                queryset = queryset.filter(level=filter_level)
+            if filter_where:
+                queryset = queryset.filter(where=filter_where)
+
+            # Search filtering
+            if search_value:
+                queryset = queryset.filter(
+                    Q(question__icontains=search_value) |
+                    Q(subject__name__icontains=search_value) |
+                    Q(subsubject__name__icontains=search_value) |
+                    Q(level__icontains=search_value) |
+                    Q(where__icontains=search_value) |
+                    Q(when__icontains=search_value)
+                )
+
+            # Ordering
+            order_column = request.GET.get('order[0][column]')
+            order_dir = request.GET.get('order[0][dir]')
+            order_field = {
+                '1': 'question',
+                '2': 'subject__name',
+                '3': 'subsubject__name',
+                '4': 'level',
+                '5': 'where',
+                '6': 'when',
+            }.get(order_column, 'id')
+            if order_dir == 'desc':
+                order_field = f'-{order_field}'
+            queryset = queryset.order_by(order_field)
+
+            # Pagination
+            total_records = queryset.count()
+            filtered_records = total_records
+            queryset = queryset[start:start + length]
+
+            # Prepare data
+            data = [{
+                's_no': index + start + 1,
+                'question': q.question,
+                'subject': q.subject.name if q.subject else 'N/A',
+                'subsubject': q.subsubject.name if q.subsubject else 'N/A',
+                'level': q.level,
+                'where': q.where,
+                'when': q.when,
+                'actions': (
+                    f'<a href="/update_question/{q.id}/" class="btn btn-primary btn-sm"><i class="fa fa-edit"></i></a> '
+                    f'<a href="/delete_question/{q.id}/" class="btn btn-danger btn-sm" '
+                    f'onclick="return confirm(\'Are you sure you want to delete this question?\');">'
+                    f'<i class="fa fa-trash"></i></a>'
+                )
+            } for index, q in enumerate(queryset)]
+
+            return JsonResponse({
+                'draw': draw,
+                'recordsTotal': total_records,
+                'recordsFiltered': filtered_records,
+                'data': data,
+            })
+        except Exception as e:
+            return JsonResponse({'error': f"Failed to load questions: {str(e)}"}, status=500)
+
+    return render(request, 'main/internal_questions.html', {
+        'form': form,
+        'subjects': subjects,
+        'subsubjects': subsubjects,
+        'levels': levels,
+        'wheres': wheres,
+    })
+from datetime import datetime
+def upload_internal_questions(request):
+    if request.method == 'POST' and request.FILES.get('excel_file'):
+        excel_file = request.FILES['excel_file']
+        timestamp = str(int(datetime.now().timestamp()))
+        error_csv_path = os.path.join(
+            settings.MEDIA_ROOT, f"uploads/question_errors_{timestamp}.csv"
+        )
+        errors = []
+        success_count = 0
+
+        try:
+            wb = openpyxl.load_workbook(excel_file)
+            sheet = wb.active
+
+            # Get header row
+            header = [cell.value for cell in sheet[1]]
+            required_columns = ["Question", "Level", "Subject", "Sub-subject", "Where", "When"]
+
+            # Validate headers
+            for col in required_columns:
+                if col not in header:
+                    messages.error(request, f"The Excel file must contain a '{col}' column.")
+                    return redirect("add_and_list_questions")
+
+            # Get column indexes to handle dynamic column order
+            column_indexes = {col: header.index(col) for col in required_columns}
+
+            # Valid values for Level and Where
+            valid_levels = ["Easy", "Moderate", "Difficult"]
+            valid_where = ["NET", "GATE", "UNIVERSITY EXAM", "STATE ENTRANCE", "GOVT EXAM"]
+
+            for i, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
+                try:
+                    # Extract and clean row data
+                    question = str(row[column_indexes["Question"]]).strip() if row[column_indexes["Question"]] else ""
+                    level = str(row[column_indexes["Level"]]).strip() if row[column_indexes["Level"]] else ""
+                    subject_name = str(row[column_indexes["Subject"]]).strip() if row[column_indexes["Subject"]] else ""
+                    subsubject_name = str(row[column_indexes["Sub-subject"]]).strip() if row[column_indexes["Sub-subject"]] else ""
+                    where = str(row[column_indexes["Where"]]).strip() if row[column_indexes["Where"]] else ""
+                    when = str(row[column_indexes["When"]]).strip() if row[column_indexes["When"]] else ""
+
+                    # Validate required fields
+                    missing_fields = []
+                    if not question:
+                        missing_fields.append("Question")
+                    if not level or level not in valid_levels:
+                        missing_fields.append(f"Level (must be one of {', '.join(valid_levels)})")
+                    if not subject_name:
+                        missing_fields.append("Subject")
+                    if not subsubject_name:
+                        missing_fields.append("Sub-subject")
+                    if not where or where not in valid_where:
+                        missing_fields.append(f"Where (must be one of {', '.join(valid_where)})")
+                    if not when or not when.isdigit() or not (2000 <= int(when) <= 2025):
+                        missing_fields.append("When (must be a year between 2000 and 2025)")
+
+                    if missing_fields:
+                        errors.append({
+                            "row": i,
+                            "remark": "Fail",
+                            "reason": f"Missing or invalid fields: {', '.join(missing_fields)}"
+                        })
+                        continue
+
+                    # Create or get subject and subsubject
+                    subject, _ = SubjectMaster.objects.get_or_create(
+                        name__iexact=subject_name.strip(),
+                        defaults={'name': subject_name}
+                    )
+                    subsubject, _ = Subsubject.objects.get_or_create(
+                        name__iexact=subsubject_name.strip(),
+                        subject=subject,
+                        defaults={'name': subsubject_name, 'subject': subject}
+                    )
+
+                    # Create the question
+                    InternalquestionList.objects.create(
+                        question=question,
+                        level=level,
+                        subject=subject,
+                        subsubject=subsubject,
+                        where=where,
+                        when=when
+                    )
+                    success_count += 1
+
+                except Exception as db_error:
+                    errors.append({
+                        "row": i,
+                        "remark": "Fail",
+                        "reason": f"Database error: {db_error}"
+                    })
+
+            # Write error CSV
+            if errors:
+                os.makedirs(os.path.dirname(error_csv_path), exist_ok=True)
+                with open(error_csv_path, "w", newline="", encoding="utf-8-sig") as csvfile:
+                    writer = csv.DictWriter(csvfile, fieldnames=["row", "remark", "reason"])
+                    writer.writeheader()
+                    writer.writerows(errors)
+
+            # Send report (assuming send_upload_report accepts these parameters)
+            use_for="Internal Question List"
+            send_upload_report(use_for,errors, request.user.username, request.user.email, error_csv_path)
+
+            # Display messages
+            if success_count:
+                messages.success(request, f"{success_count} questions uploaded successfully.")
+            if errors:
+                messages.error(request, f"{len(errors)} rows failed. Error report saved at {error_csv_path}.")
+
+        except Exception as e:
+            messages.error(request, f"Error processing file: {e}")
+            return redirect("add_and_list_questions")
+
+    return redirect("add_and_list_questions")
+
+
+def delete_question(request, pk):
+    question = get_object_or_404(InternalquestionList, pk=pk)
+    question.delete()
+    messages.success(request, "Question deleted successfully.")
+    return redirect('add_and_list_questions')
+
+
+def update_question(request, question_id):
+    question = get_object_or_404(InternalquestionList, id=question_id)
+    if request.method == 'POST':
+        form = InternalQuestionForm(request.POST, instance=question)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Question updated successfully.')
+            return redirect('add_and_list_questions')
+        else:
+            messages.error(request, 'Please correct the errors below.')
+    else:
+        form = InternalQuestionForm(instance=question)
+
+    context = {
+        'form': form,
+        'subjects': SubjectMaster.objects.all(),
+        'subsubjects': Subsubject.objects.filter(subject_id=question.subject.id),
+        'question': question_id,
+        'edit_mode': True
+    }
+    return render(request, 'main/edit_question.html', context)
+
+def get_subsubjects_ajax(request):
+    subject_id = request.GET.get('subject_id')
+    subsubjects = Subsubject.objects.filter(subject_id=subject_id).values('id', 'name')
+    return JsonResponse({'subsubjects': list(subsubjects)})

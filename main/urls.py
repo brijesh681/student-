@@ -58,9 +58,11 @@ urlpatterns = [
     path('student_subjectlist_ajax/', views.student_subjectlist_ajax, name='student_subjectlist_ajax'),
     path('download_students_subject/', views.download_students_subject, name='download_students_subject'),
 
-
-
-
+    path('upload-internal-questions/', views.upload_internal_questions, name='upload_internal_questions'),
+    path('internal-questions/delete/<int:pk>/', views.delete_question, name='delete_question'),
+    path('add-and-list-questions/', views.add_and_list_questions, name='add_and_list_questions'),
+    path('ajax/get-subsubjects/', views.get_subsubjects_ajax, name='get_subsubjects_ajax'),
+    path('update-question/<int:question_id>/', views.update_question, name='update_question'),
     path("", views.home, name="home"),  #
 ]
 # Serve media files in development

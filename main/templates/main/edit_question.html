@@ -1,0 +1,128 @@
+{% extends 'main/base2.html' %}
+{% load static %}
+{% load widget_tweaks %}
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="card shadow-sm border-0">
+        <div class="card-header" style="background-color: #F8F9FA; color: #0061F3;">
+            <h5 class="mb-0"><i class="fa fa-edit"></i> Update Question</h5>
+        </div>
+        <div class="card-body">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            <form method="POST" class="p-4 border rounded bg-light shadow-sm">
+                {% csrf_token %}
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.question.label_tag }}
+                            {{ form.question|add_class:"form-control" }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.level.label_tag }}
+                            {{ form.level|add_class:"form-select" }}
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.where.label_tag }}
+                            {{ form.where|add_class:"form-control" }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.when.label_tag }}
+                            {{ form.when|add_class:"form-control" }}
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="id_subject">Subject</label>
+                            <select id="id_subject" name="subject" class="form-select" required>
+                                <option value="">Select Subject</option>
+                                {% for subject in subjects %}
+                                    <option value="{{ subject.id }}" {% if subject.id == form.subject.value %}selected{% endif %}>{{ subject.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="id_subsubject">Subsubject</label>
+                            <select id="id_subsubject" name="subsubject" class="form-select" required>
+                                <option value="">Select Sub-Subject</option>
+                                {% for subsubject in subsubjects %}
+                                    <option value="{{ subsubject.id }}" {% if subsubject.id == form.subsubject.value or subsubject.id == question.subsubject.id %}selected{% endif %}>
+                                        {{ subsubject.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+            
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success px-4 rounded-pill">
+                        <i class="fa fa-check"></i> Update
+                    </button>
+                    <a href="{% url 'add_and_list_questions' %}" class="btn btn-secondary px-4 rounded-pill ms-2">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Subject and Subsubject Fields -->
+<!-- AJAX Script -->
+<script>
+    $(document).ready(function() {
+        $('#id_subject').on('change', function() {
+            const subjectId = $(this).val();
+
+            if (subjectId) {
+                $.ajax({
+                    url: '{% url "get_subsubjects_ajax" %}',  // Make sure the URL is correct
+                    data: {
+                        'subject_id': subjectId
+                    },
+                    success: function(data) {
+                        let $subsubject = $('#id_subsubject');
+                        $subsubject.empty();  // Clear existing options
+
+                        // Add the new options dynamically
+                        $.each(data.subsubjects, function(index, sub) {
+                            $subsubject.append($('<option>', {
+                                value: sub.id,
+                                text: sub.name
+                            }));
+                        });
+                    }
+                });
+            } else {
+                // Clear subsubjects if no subject is selected
+                $('#id_subsubject').empty();
+            }
+        });
+    });
+</script>
+
+{% endblock %}

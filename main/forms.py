@@ -63,3 +63,12 @@ class StudentSubjectForm(forms.ModelForm):
     class Meta:
         model = StudentSubject
         fields = ["student", "subject", "attendance", "pdf_url", "pdf"]
+
+class InternalQuestionForm(forms.ModelForm):
+    class Meta:
+        model = InternalquestionList
+        fields = ['question', 'level', 'subject', 'subsubject', 'where', 'when']
+class InternalquestionForm(forms.ModelForm):
+    class Meta:
+        model = InternalquestionList
+        exclude = ['subject', 'subsubject']
