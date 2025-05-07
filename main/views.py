@@ -1356,9 +1356,9 @@ def add_and_list_questions(request):
             length = int(request.GET.get('length'))
             search_value = request.GET.get('search[value]')
             filter_subject = request.GET.get('filter_subject')
-            filter_subsubject = request.GET.get('filter_subsubject')
-            filter_level = request.GET.get('filter_level')
-            filter_where = request.GET.get('filter_where')
+            filter_subsubject = request.GET.getlist('filter_subsubject[]')
+            filter_level = request.GET.getlist('filter_level[]')
+            filter_where = request.GET.getlist('filter_where[]')
 
             # Base queryset
             queryset = InternalquestionList.objects.select_related('subject', 'subsubject')
@@ -1366,12 +1366,12 @@ def add_and_list_questions(request):
             # Apply filters
             if filter_subject:
                 queryset = queryset.filter(subject_id=filter_subject)
-            if filter_subsubject:
-                queryset = queryset.filter(subsubject_id=filter_subsubject)
-            if filter_level:
-                queryset = queryset.filter(level=filter_level)
-            if filter_where:
-                queryset = queryset.filter(where=filter_where)
+            if filter_subsubject and '' not in filter_subsubject:
+                queryset = queryset.filter(subsubject__id__in=filter_subsubject)
+            if filter_level and '' not in filter_level:
+                queryset = queryset.filter(level__in=filter_level)
+            if filter_where and '' not in filter_where:
+                queryset = queryset.filter(where__in=filter_where)
 
             # Search filtering
             if search_value:
@@ -1407,6 +1407,7 @@ def add_and_list_questions(request):
             # Prepare data
             data = [{
                 's_no': index + start + 1,
+                'id': q.id,
                 'question': q.question,
                 'subject': q.subject.name if q.subject else 'N/A',
                 'subsubject': q.subsubject.name if q.subsubject else 'N/A',
@@ -1589,3 +1590,113 @@ def get_subsubjects_ajax(request):
     subject_id = request.GET.get('subject_id')
     subsubjects = Subsubject.objects.filter(subject_id=subject_id).values('id', 'name')
     return JsonResponse({'subsubjects': list(subsubjects)})
+
+
+
+
+
+# pdf_splitter/views.py
+import json
+from django.shortcuts import render, HttpResponse
+from django.contrib.auth.decorators import login_required
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import mm
+import io
+from .models import InternalquestionList, SubjectMaster
+
+@login_required
+def preview_questions(request):
+    if request.method == 'POST':
+        selected_subject = request.POST.get('selected_subject')
+        selected_questions = json.loads(request.POST.get('selected_questions', '[]'))
+
+        # Fetch subjects for dropdown
+        subjects = SubjectMaster.objects.all()
+        
+        # Fetch selected questions
+        questions = InternalquestionList.objects.filter(pk__in=selected_questions).order_by('id')
+
+        # Get subject name if selected
+        subject_name = None
+        if selected_subject:
+            try:
+                subject = SubjectMaster.objects.get(id=selected_subject)
+                subject_name = subject.name
+            except SubjectMaster.DoesNotExist:
+                subject_name = None
+        
+        context = {
+            'selected_subject': selected_subject,
+            'selected_questions': selected_questions,
+            'subjects': subjects,
+            'questions': questions,
+            'subject_name': subject_name.title() if subject_name else None,
+        }
+        return render(request, 'main/preview.html', context)
+
+    return HttpResponse("Invalid request", status=400)
+
+from django.shortcuts import render
+from django.http import HttpResponse
+from django.template.loader import render_to_string
+import json
+from weasyprint import HTML
+
+
+def generate_pdf(request):
+    if request.method != 'POST':
+        return HttpResponse("Method not allowed", status=405)
+    try:
+        selected_questions = request.POST.get('selected_questions', '[]')
+        selected_questions = ["38664", "38665", "38666"]
+
+
+        # Handle selected_questions
+        if isinstance(selected_questions, list):
+            selected_questions_ids = selected_questions
+        else:
+            try:
+                selected_questions_ids = json.loads(selected_questions)
+                if not isinstance(selected_questions_ids, list):
+                    selected_questions_ids = []
+            except json.JSONDecodeError:
+                selected_questions_ids = []
+        subject_id = request.POST.get('subject')
+        max_marks = request.POST.get('max_marks', '10')
+        time = request.POST.get('time', '1 hr')
+        class_name = request.POST.get('class_name', 'B.Tech 4th Sem')
+        exam_date = request.POST.get('exam_date', '2025-04-28')
+        exam_type = request.POST.get('exam_type', '1st Internal Exam')
+        exam_note = request.POST.get('exam_note', 'Attempt any four questions')
+        num_parts = int(request.POST.get('num_parts', 1))
+        
+        questions = InternalquestionList.objects.filter(id__in=selected_questions_ids)
+        subject_name = SubjectMaster.objects.get(id=subject_id).name if subject_id else 'Selected Questions'
+        
+        context = {
+            'questions': questions,
+            'subject_name': subject_name,
+            'class_name': class_name,
+            'exam_date': exam_date,
+            'exam_type': exam_type,
+            'exam_note': exam_note,
+            'max_marks': int(max_marks) if max_marks.isdigit() else 10,
+            'time': time,
+            'num_parts': num_parts,
+            'num_parts_range': range(num_parts),
+        }        
+        # Render the PDF-specific template
+        html_string = render_to_string('main/pdf_a4_preview.html', context, request=request)
+        
+        # Use the request's base URL for WeasyPrint
+        base_url = request.build_absolute_uri('/')
+        html = HTML(string=html_string, base_url=base_url)
+        pdf_file = html.write_pdf()
+
+        response = HttpResponse(content_type='application/pdf')
+        response['Content-Disposition'] = 'attachment; filename="exam_questions.pdf"'
+        response.write(pdf_file)
+        return response
+    except Exception as e:
+        return HttpResponse(f"Error generating PDF: {str(e)}", status=500)

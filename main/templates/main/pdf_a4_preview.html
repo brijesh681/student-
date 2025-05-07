@@ -1,0 +1,153 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Exam Questions</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2mm 0mm; /* Matches browser preview margin */
+            @top-center {
+                content: "";
+            }
+            @bottom-center {
+                content: "";
+            }
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+        }
+        .a4-page {
+            width: 210mm;
+            height: 297mm;
+            margin: 0;
+            padding: 3mm; /* Matches preview.html */
+            background: #fff;
+            font-family: 'Arial', sans-serif;
+            box-sizing: border-box;
+            page-break-after: always;
+        }
+        .exam-header {
+            text-align: center;
+            margin-bottom: 10px; /* Matches preview.html */
+        }
+        .exam-header h1 {
+            font-size: 13pt;
+            font-weight: bold;
+            font-family: 'Arial', sans-serif;
+            margin-bottom: 8px; /* Matches preview.html */
+        }
+        .header-details {
+            font-size: 10pt;
+            font-weight: bold;
+            font-family: 'Arial', sans-serif;
+            margin-bottom: 3px; /* Matches preview.html */
+            width: 100%;
+        }
+        .header-row {
+            display: flex;
+            margin: 0; /* Matches preview.html */
+            width: 100%;
+        }
+        .header-row .left-column {
+            flex: 0.8;
+            text-align: left;
+            padding-right: 5mm; /* Add padding to prevent overlap */
+            box-sizing: border-box;
+        }
+        .header-row .right-column {
+            flex: 1;
+            text-align: right;
+            padding-left: 5mm; /* Add padding to prevent overlap */
+            box-sizing: border-box;
+            white-space: normal; /* Allow wrapping */
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        .questions {
+            font-size: 11pt;
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.5;
+        }
+        .questions p {
+            margin: 8px 0;
+            display: flex;
+            align-items: flex-start;
+            word-wrap: break-word;
+        }
+        .questions .question-number {
+            font-weight: bold;
+            display: inline-block;
+            min-width: 30px;
+        }
+        .questions .question-text {
+            display: inline-block;
+            flex: 1;
+        }
+        .part {
+            position: relative;
+            margin-bottom: 0;
+        }
+        .divider {
+            border-top: 1px solid #fff;
+            margin: 30px 0;
+        }
+        .separator {
+            border-top: 1px dashed #000;
+            margin: 8px 0;
+            height: 1px;
+        }
+        .no-questions {
+            font-size: 12pt;
+            color: #dc3545;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="a4-preview">
+        {% if questions %}
+            <div class="a4-page" id="page-template">
+                {% for part in num_parts_range %}
+                    <div class="part" style="--num-parts: {{ num_parts }};">
+                        <div class="exam-header">
+                            <h1>{% if subject_name %}{{ subject_name }}{% else %}Selected Questions{% endif %} (Internal Examination)</h1>
+                        </div>
+                        <div class="header-details">
+                            <div class="header-row">
+                                <div class="left-column">Class: {{ class_name|default:"B.Tech 4th Sem" }}</div>
+                                <div class="right-column">Date:- {{ exam_date|date:"d-m-Y"|default:"28-04-2025" }}</div>
+                            </div>
+                            <div class="header-row">
+                                <div class="left-column">Type: {{ exam_type|default:"1st Internal Exam" }}</div>
+                                <div class="right-column">Max Marks: {{ max_marks|default:"10" }}</div>
+                            </div>
+                            <div class="header-row">
+                                <div class="left-column">Note: {{ exam_note|default:"Attempt any four questions" }}</div>
+                                <div class="right-column">Time: {{ time|default:"1 hr" }}</div>
+                            </div>
+                        </div>
+                        <div class="separator"></div>
+                        <div class="questions" id="questions-part-{{ forloop.counter0 }}">
+                            {% for question in questions %}
+                                <p data-question-id="{{ question.id }}">
+                                    <span class="question-number">Q{{ forloop.counter }}</span>
+                                    <span class="question-text">{{ question.question|default:"No question text" }}</span>
+                                </p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% if not forloop.last %}
+                        <div class="divider"></div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="no-questions">No questions selected.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

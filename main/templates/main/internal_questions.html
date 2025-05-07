@@ -12,7 +12,7 @@
         z-index: 1050;
     }
     .table-container {
-        height: 400px;
+        height: 530px;
         overflow-y: auto;
         display: block;
     }
@@ -61,7 +61,7 @@
     .btn-danger { background-color: #dc3545; border-color: #dc3545; }
     .btn-primary { background-color: #0061F3; border-color: #0061F3; }
     .card { box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); }
-    .dt-column-sno { width: 50px !important; min-width: 50px; max-width: 50px; }
+    .dt-column-sno { width: 70px !important; min-width: 70px; max-width: 70px; }
     .dt-column-subject { width: 120px !important; min-width: 120px; max-width: 120px; }
     .dt-column-subsubject { width: 120px !important; min-width: 120px; max-width: 120px; }
     .dt-column-level { width: 100px !important; min-width: 100px; max-width: 100px; }
@@ -72,6 +72,7 @@
     th.dt-column-question, td.dt-column-question { white-space: normal !important; word-wrap: break-word; }
     .filter-container { margin-bottom: 20px; }
     .filter-container select { width: 100%; }
+    .dt-column-sno input { margin-right: 5px; }
 </style>
 
 <div class="container mt-3 mb-4">
@@ -166,72 +167,78 @@
     </div>
 </div>
 
-<div class="container email-list-container">
-    <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center toggle-collapse"
-            data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse"
-            style="cursor: pointer;">
-            <div class="p-2 mb-0">Questions List</div>
-            <button class="btn btn-sm btn-outline-primary rounded-circle toggle-collapse" type="button"
-                data-bs-toggle="collapse" data-bs-target="#filterCollapse">
-                <i class="fa fa-plus"></i>
-            </button>
-        </div>
-        <div class="card-body">
-            <div id="filterCollapse" class="collapse" class="filter-container">
-                <div class="row mb-3">
-                    <div class="col-md-3">
-                        <label for="filter-subject">Subject</label>
-                        <select id="filter-subject" class="form-select">
-                            <option value="">All Subjects</option>
-                            {% for subject in subjects %}
-                                <option value="{{ subject.id }}">{{ subject.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label for="filter-subsubject">Subsubject</label>
-                        <select id="filter-subsubject" class="form-select">
-                            <option value="">All Subsubjects</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label for="filter-level">Level</label>
-                        <select id="filter-level" class="form-select">
-                            <option value="">All Levels</option>
-                            {% for level in levels %}
-                                <option value="{{ level }}">{{ level }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label for="filter-where">Where</label>
-                        <select id="filter-where" class="form-select">
-                            <option value="">All Exams</option>
-                            {% for where in wheres %}
-                                <option value="{{ where }}">{{ where }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center toggle-collapse"
+        data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse"
+        style="cursor: pointer;">
+        <div class="p-2 mb-0">Questions List</div>
+        <button class="btn btn-sm btn-outline-primary rounded-circle toggle-collapse" type="button"
+            data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+            <i class="fa fa-plus"></i>
+        </button>
+    </div>
+    <div class="card-body">
+        <div id="filterCollapse" class="collapse filter-container">
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label for="filter-subject">Subject</label>
+                    <select id="filter-subject" class="form-select">
+                        <option value="">All Subjects</option>
+                        {% for subject in subjects %}
+                            <option value="{{ subject.id }}">{{ subject.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="filter-subsubject">Subsubject</label>
+                    <select id="filter-subsubject" class="form-select" multiple>
+                        <option value="">All Subsubjects</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="filter-level">Level</label>
+                    <select id="filter-level" class="form-select" multiple>
+                        {% for level in levels %}
+                            <option value="{{ level }}">{{ level }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="filter-where">Where</label>
+                    <select id="filter-where" class="form-select" multiple>
+                        {% for where in wheres %}
+                            <option value="{{ where }}">{{ where }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
             </div>
-            <div class="table-container">
-                <table class="table table-bordered table-striped align-middle text-center mb-0" id="example" style="width: 100%;">
-                    <thead class="table-header-fixed">
-                        <tr>
-                            <th class="dt-column-sno">S.No</th>
-                            <th class="dt-column-question">Question</th>
-                            <th class="dt-column-subject">Subject</th>
-                            <th class="dt-column-subsubject">Sub-Subject</th>
-                            <th class="dt-column-level">Level</th>
-                            <th class="dt-column-where">Where</th>
-                            <th class="dt-column-when">When</th>
-                            <th class="dt-column-actions">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+        </div>
+        <div class="table-container">
+            <table class="table table-bordered table-striped align-middle text-center mb-0" id="example" style="width: 100%;">
+                <thead class="table-header-fixed">
+                    <tr>
+                        <th style="text-align: center;" class="dt-column-sno">S.No</th>
+                        <th style="text-align: center;" class="dt-column-question">Question</th>
+                        <th style="text-align: center;" class="dt-column-subject">Subject</th>
+                        <th style="text-align: center;" class="dt-column-subsubject">Sub-Subject</th>
+                        <th style="text-align: center;" class="dt-column-level">Level</th>
+                        <th style="text-align: center;" class="dt-column-where">Where</th>
+                        <th style="text-align: center;" class="dt-column-when">When</th>
+                        <th style="text-align: center;" class="dt-column-actions">Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div id="print_question">
+            <form id="target" method="POST" action="{% url 'preview_questions' %}">
+                {% csrf_token %}
+                <input id="selected_subject" name="selected_subject" type="hidden" value="">
+                <input id="selected_questions" name="selected_questions" type="hidden" value="">
+                <button class="btn btn-primary" type="submit">
+                    [Print Question] <i class="fa fa-download" aria-hidden="true"></i>
+                </button>
+            </form>
         </div>
     </div>
 </div>
@@ -265,56 +272,90 @@
 
 <script>
 $(document).ready(function () {
-    $('#question-form').find('input, select').each(function() {
+    let selected_array = [];
+
+    function updateSelectedQuestions() {
+        $('#selected_questions').val(JSON.stringify(selected_array));
+    }
+
+    function pushSelected(id, isChecked) {
+        if (isChecked) {
+            selected_array.push(id);
+        } else {
+            const index = selected_array.indexOf(id);
+            if (index > -1) {
+                selected_array.splice(index, 1);
+            }
+        }
+        updateSelectedQuestions();
+    }
+
+    $('#filter-subject').change(function () {
+        const subjectId = $(this).val() || '';
+        $('#selected_subject').val(subjectId);
+    });
+
+    if ($('#filter-subsubject').data('select2')) {
+        $('#filter-subsubject').select2('destroy');
+    }
+    if ($('#filter-level').data('select2')) {
+        $('#filter-level').select2('destroy');
+    }
+    if ($('#filter-where').data('select2')) {
+        $('#filter-where').select2('destroy');
+    }
+
+    $('#filter-subsubject').select2({
+        placeholder: "Select Subsubjects",
+        width: '100%',
+        allowClear: true,
+        closeOnSelect: false
+    });
+    $('#filter-level').select2({
+        placeholder: "Select Levels",
+        width: '100%',
+        allowClear: true,
+        closeOnSelect: false
+    });
+    $('#filter-where').select2({
+        placeholder: "Select Exams",
+        width: '100%',
+        allowClear: true,
+        closeOnSelect: false
+    });
+
+    $('#question-form').find('input, select').each(function () {
         if (!$(this).attr('required')) {
             $(this).attr('required', true);
         }
     });
-    const $filterCollapse = $('#filterCollapse');
-        const $icon = $('.toggle-collapse i');
-    
-        $('.toggle-collapse').on('click', function (e) {
-    const isExpanded = $filterCollapse.hasClass('show');
 
-    // Toggle collapse
-    $filterCollapse.collapse('toggle');
-
-    // Change icon immediately
-    $icon.toggleClass('fa-plus fa-minus');
-    e.preventDefault();
-});
-
-    
-        // Trigger collapse toggle when clicking header or button
-        $('.toggle-collapse').on('click', function (e) {
-            // Only manually toggle if it's NOT the button (Bootstrap already handles the button)
-            if (!$(e.target).closest('button').length && !$(e.target).is('button')) {
-                $filterCollapse.collapse('toggle');
-                $('#filter-subject').val('').trigger('change');  // All Subjects
-                $('#filter-subsubject').val('').trigger('change');  // All Subsubjects
-                $('#filter-level').val('').trigger('change');  // All Levels
-                $('#filter-where').val('').trigger('change');  // All Exams
-
-                // Redraw the DataTable with the updated filter values
-                table.draw();
-            }
-        });
-    // Initialize DataTables with server-side processing
     var table = $('#example').DataTable({
         serverSide: true,
+        drawCallback: function (settings) {
+            for (var i = 0, len = selected_array.length; i < len; i++) {
+                $(`#${selected_array[i]}`).prop('checked', true);
+            }
+        },
         ajax: {
             url: '{% url "add_and_list_questions" %}',
             type: 'GET',
-            data: function(d) {
+            data: function (d) {
                 d.csrfmiddlewaretoken = '{{ csrf_token }}';
                 d.filter_subject = $('#filter-subject').val();
-                d.filter_subsubject = $('#filter-subsubject').val();
-                d.filter_level = $('#filter-level').val();
-                d.filter_where = $('#filter-where').val();
+                d.filter_subsubject = $('#filter-subsubject').val() || [];
+                d.filter_level = $('#filter-level').val() || [];
+                d.filter_where = $('#filter-where').val() || [];
             }
         },
         columns: [
-            { data: 's_no', searchable: false, orderable: false, width: '50px' },
+            {
+                data: null,
+                render: function (data, type, row) {
+                    return `<input type="checkbox" id="${row.id}" class="question-checkbox" /> ${row.s_no}`;
+                },
+                width: '70px'
+            },
             { data: 'question', width: 'auto' },
             { data: 'subject', width: '120px' },
             { data: 'subsubject', width: '120px' },
@@ -324,7 +365,8 @@ $(document).ready(function () {
             { data: 'actions', searchable: false, orderable: false, width: '100px' }
         ],
         pageLength: 25,
-        scrollY: "239px",
+        scrollY: "371px",
+        scrollX: "100px",
         scrollCollapse: true,
         language: {
             searchPlaceholder: "Search questions...",
@@ -343,14 +385,19 @@ $(document).ready(function () {
         ]
     });
 
-    // Filter handling
-    $('#filter-subject, #filter-subsubject, #filter-level, #filter-where').change(function() {
+    $('#example tbody').on('change', '.question-checkbox', function () {
+        const id = $(this).attr('id');
+        const isChecked = $(this).is(':checked');
+        pushSelected(id, isChecked);
+    });
+
+    $('#filter-subject, #filter-subsubject, #filter-level, #filter-where').change(function () {
         table.draw();
     });
 
-    // AJAX to load subsubjects for filter
-    $('#filter-subject').change(function() {
-        var subject_id = $(this).val();
+    $('#filter-subject').change(function () {
+        var subject_id = $(this).val() || '';
+        $('#selected_subject').val(subject_id);
         if (subject_id) {
             $.ajax({
                 url: '{% url "add_and_list_questions" %}',
@@ -359,29 +406,23 @@ $(document).ready(function () {
                     'csrfmiddlewaretoken': '{{ csrf_token }}'
                 },
                 dataType: 'json',
-                success: function(data) {
+                success: function (data) {
                     $('#filter-subsubject').empty();
-                    $('#filter-subsubject').append('<option value="">All Subsubjects</option>');
-                    $.each(data.subsubjects, function(index, subsubject) {
+                    $.each(data.subsubjects, function (index, subsubject) {
                         $('#filter-subsubject').append('<option value="' + subsubject.id + '">' + subsubject.name + '</option>');
                     });
+                    $('#filter-subsubject').val(null).trigger('change');
                     table.draw();
-                },
-                error: function(xhr, status, error) {
-                    console.error('Error fetching subsubjects:', error);
-                    $('#filter-subsubject').empty();
-                    $('#filter-subsubject').append('<option value="">No subsubjects available</option>');
                 }
             });
         } else {
             $('#filter-subsubject').empty();
-            $('#filter-subsubject').append('<option value="">All Subsubjects</option>');
+            $('#filter-subsubject').val(null).trigger('change');
             table.draw();
         }
     });
 
-    // AJAX to load subsubjects for form
-    $('#subject').change(function() {
+    $('#subject').change(function () {
         var subject_id = $(this).val();
         if (subject_id) {
             $.ajax({
@@ -391,22 +432,29 @@ $(document).ready(function () {
                     'csrfmiddlewaretoken': '{{ csrf_token }}'
                 },
                 dataType: 'json',
-                success: function(data) {
+                success: function (data) {
                     $('#subsubject').empty();
                     $('#subsubject').append('<option value="">Select Subsubject</option>');
-                    $.each(data.subsubjects, function(index, subsubject) {
+                    $.each(data.subsubjects, function (index, subsubject) {
                         $('#subsubject').append('<option value="' + subsubject.id + '">' + subsubject.name + '</option>');
                     });
-                },
-                error: function(xhr, status, error) {
-                    console.error('Error fetching subsubjects:', error);
-                    $('#subsubject').empty();
-                    $('#subsubject').append('<option value="">No subsubjects available</option>');
                 }
             });
         } else {
             $('#subsubject').empty();
             $('#subsubject').append('<option value="">Select Subsubject</option>');
+        }
+    });
+
+    $('#target').on('submit', function (e) {
+        updateSelectedQuestions();
+        const subjectVal = $('#selected_subject').val();
+        if (subjectVal === 'undefined' || subjectVal === undefined) {
+            $('#selected_subject').val('');
+        }
+        if (selected_array.length === 0) {
+            e.preventDefault();
+            alert('Please select at least one question.');
         }
     });
 
@@ -419,6 +467,15 @@ $(document).ready(function () {
                 $formCard.collapse('hide');
             }
         }
+    });
+
+    $('#filter-subsubject, #filter-level, #filter-where').on('select2:select select2:unselect', function () {
+        $('.select2-selection__choice').each(function () {
+            var $removeButtons = $(this).find('.select2-selection__choice__remove');
+            if ($removeButtons.length > 1) {
+                $removeButtons.slice(1).remove();
+            }
+        });
     });
 });
 </script>
