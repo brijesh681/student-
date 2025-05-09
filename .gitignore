@@ -26,6 +26,7 @@ __pycache__/
 */migrations/*.pyc
 /media_root/
 /media/
+/supabase/
 /static_root/
 /staticfiles/
 /uploads/

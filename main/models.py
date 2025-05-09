@@ -122,8 +122,8 @@ class InternalquestionList(models.Model):
     level = models.CharField(choices=Level ,max_length=50, null=True, blank=True)
     subject = models.ForeignKey(SubjectMaster, on_delete=models.CASCADE)
     subsubject = models.ForeignKey(Subsubject,on_delete=models.CASCADE,null=True)
-    where = models.CharField(max_length=50, blank=True, null=True)
-    when = models.CharField(max_length=50, blank=True, null=True)
+    where = models.CharField(max_length=50, blank=True, null=True, db_column='where')
+    when = models.CharField(max_length=50, blank=True, null=True, db_column='when')
     created_at = models.DateTimeField(auto_now_add=True)  # Timestamp of when the email was added
 
     def __str__(self):
