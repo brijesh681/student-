@@ -1,173 +1,176 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Exam Paper PDF</title>
-    <style>
-        /* General A4 page styling */
+{% load static %}
+<style>
+    .a4-page {
+        width: 210mm;
+        height: 297mm;
+        border: none;
+        margin: 0;
+        padding: 5mm;
+        background: #fff;
+        font-family: Arial, sans-serif;
+        box-sizing: border-box;
+        overflow: hidden;
+        page-break-after: avoid;
+    }
+    .exam-header {
+        text-align: center;
+        margin-bottom: 10px;
+    }
+    .exam-header .university-name {
+        font-size: 16pt;
+        font-weight: bold;
+        font-family: Arial, sans-serif;
+        margin-bottom: 4px;
+        max-width: 180mm;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .exam-header .subject-name {
+        font-size: 13pt;
+        font-weight: bold;
+        font-family: Arial, sans-serif;
+        max-width: 180mm;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .header-details {
+        font-size: 10pt;
+        font-weight: bold;
+        font-family: Arial, sans-serif;
+        margin-bottom: 5px;
+    }
+    .header-row {
+        display: flex;
+        margin: 0;
+        width: 100%;
+    }
+    .header-row .left-column {
+        flex: 1;
+        text-align: left;
+        max-width: 50%;
+        overflow-wrap: break-word;
+        padding-right: 5px;
+    }
+    .header-row .right-column {
+        flex: 1;
+        text-align: right;
+        max-width: 50%;
+        overflow-wrap: break-word;
+        padding-left: 5px;
+    }
+    .questions {
+        font-size: 12pt;
+        font-family: 'Times New Roman', Times, serif;
+        line-height: 1.5;
+        position: relative;
+        min-height: 150px;
+    }
+    .questions p {
+        margin: 10px 0;
+        display: flex;
+        align-items: flex-start;
+        z-index: 1;
+    }
+    .question-number {
+        font-weight: bold;
+        display: inline-block;
+        min-width: 35px;
+    }
+    .question-text {
+        display: inline-block;
+        flex: 1;
+        overflow-wrap: break-word;
+    }
+    .separator {
+        border-top: 1px dashed #000;
+        margin: 10px 0;
+        height: 1px;
+    }
+    .part {
+        position: relative;
+        margin-bottom: 0;
+        min-height: 200px;
+        page-break-inside: avoid;
+    }
+    .questions .watermark {
+        position: absolute;
+        top: 10px; /* Align with Q1's top (first p has margin-top: 10px) */
+        left: 50%;
+        transform: translateX(-50%); /* Horizontal centering only */
+        width: 150px;
+        height: auto;
+        opacity: 0.3;
+        z-index: 0;
+    }
+    .divider {
+        border-top: 1px solid #fff;
+        margin: 30px 0;
+    }
+    @media print {
         .a4-page {
             width: 210mm;
-            height: auto;
+            height: 297mm;
+            box-shadow: none;
             border: none;
             margin: 0;
             padding: 5mm;
-            background: #fff;
-            font-family: Arial, sans-serif;
-            box-sizing: border-box; /* Ensure padding is included in width */
-        }
-        .a4-page .exam-header {
-            text-align: center;
-            margin-bottom: 10px;
-        }
-        .a4-page .exam-header h1 {
-            font-size: 13pt;
-            font-weight: bold;
-            font-family: Arial, sans-serif;
-            margin-bottom: 8px;
-        }
-        .a4-page .header-details {
-            font-size: 10pt;
-            font-weight: bold;
-            font-family: Arial, sans-serif;
-            margin-bottom: 5px;
-        }
-        .header-row {
-            display: flex;
-            margin: 0;
-            width: 100%; /* Ensure row fits within parent */
-        }
-        .header-row .left-column {
-            flex: 1;
-            text-align: left;
-            max-width: 50%; /* Limit to half the content area */
-            overflow-wrap: break-word; /* Wrap long text */
-            padding-right: 5px; /* Prevent overlap */
-        }
-        .header-row .right-column {
-            flex: 1;
-            text-align: right;
-            max-width: 50%; /* Limit to half the content area */
-            overflow-wrap: break-word; /* Wrap long text */
-            padding-left: 5px; /* Prevent overlap */
-        }
-        .a4-page .questions {
-            font-size: 12pt;
-            font-family: 'Times New Roman', Times, serif;
-            line-height: 1.5;
-        }
-        .a4-page .questions p {
-            margin: 10px 0;
-            display: flex;
-            align-items: flex-start;
-        }
-        .a4-page .questions .question-number {
-            font-weight: bold;
-            display: inline-block;
-            min-width: 35px;
-        }
-        .a4-page .questions .question-text {
-            display: inline-block;
-            flex: 1;
-            overflow-wrap: break-word; /* Wrap long question text */
+            overflow: hidden;
         }
         .part {
-            position: relative;
-            margin-bottom: 0;
             page-break-inside: avoid;
         }
-        .separator {
-            border-top: 1px dashed #000;
-            margin: 10px 0;
-            height: 1px;
-        }
         .divider {
-            border-top: 1px solid #fff;
-            margin: 30px 0;
             page-break-before: auto;
         }
-        .no-questions {
-            font-size: 12pt;
-            color: #dc3545;
-            text-align: center;
-            margin-top: 20px;
+        @page {
+            margin: 0;
+            size: A4;
         }
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            .a4-page, .a4-page * {
-                visibility: visible;
-            }
-            .a4-page {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 210mm;
-                height: auto;
-                box-shadow: none;
-                border: none;
-                margin: 0;
-                padding: 5mm;
-                box-sizing: border-box;
-            }
-            @page {
-                margin: 0;
-                size: A4;
-            }
-            @page {
-                @top-left { content: none; }
-                @top-center { content: none; }
-                @top-right { content: none; }
-                @bottom-left { content: none; }
-                @bottom-center { content: none; }
-                @bottom-right { content: none; }
-            }
+        @page {
+            @top-left { content: none; }
+            @top-center { content: none; }
+            @top-right { content: none; }
+            @bottom-left { content: none; }
+            @bottom-center { content: none; }
+            @bottom-right { content: none; }
         }
-    </style>
-</head>
-<body>
-    <!-- A4 preview content -->
-    <div id="a4-preview">
-        {% if questions %}
-            <div class="a4-page">
-                {% for part in num_parts_range %}
-                    <div class="part" style="--num-parts: {{ num_parts }};">
-                        <div class="exam-header">
-                            <h1>{{ subject_name|default:"Selected Questions" }} (Internal Examination)</h1>
-                        </div>
-                        <div class="header-details">
-                            <div class="header-row">
-                                <div class="left-column">Class: <span>{{ class_name|default:"B.Tech 4th Sem" }}</span></div>
-                                <div class="right-column">Date:- <span>{{ exam_date|date:"d-m-Y"|default:"28-04-2025" }}</span></div>
-                            </div>
-                            <div class="header-row">
-                                <div class="left-column">Type: <span>{{ exam_type|default:"1st Internal Exam" }}</span></div>
-                                <div class="right-column">Max Marks: <span>{{ max_marks|default:"10" }}</span></div>
-                            </div>
-                            <div class="header-row">
-                                <div class="left-column">Note: <span>{{ exam_note|default:"Attempt any four questions" }}</span></div>
-                                <div class="right-column">Time: <span>{{ time|default:"1 hr" }}</span></div>
-                            </div>
-                        </div>
-                        <div class="separator"></div>
-                        <div class="questions">
-                            {% for question in questions %}
-                                <p data-question-id="{{ question.id }}">
-                                    <span class="question-number">Q{{ forloop.counter }}</span>
-                                    <span class="question-text">{{ question.question|default:"No question text" }}</span>
-                                </p>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% if not forloop.last %}
-                        <div class="divider"></div>
-                    {% endif %}
+    }
+</style>
+
+<div class="a4-page">
+    {% for part in num_parts_range %}
+        <div class="part">
+            <div class="exam-header">
+                <div class="university-name">Hemvati Nandan Bahuguna Garhwal University</div>
+                <div class="subject-name">{{ subject_name|default:"Selected Questions" }} (Internal Examination)</div>
+            </div>
+            <div class="header-details">
+                <div class="header-row">
+                    <div class="left-column">Class: <span>{{ class_name|default:"B.Tech 4th Sem" }}</span></div>
+                    <div class="right-column">Date:- <span>{{exam_date}}</span></div>
+                </div>
+                <div class="header-row">
+                    <div class="left-column">Type: <span>{{ exam_type|default:"1st Internal Exam" }}</span></div>
+                    <div class="right-column">Max Marks: <span>{{ max_marks|default:"10" }}</span></div>
+                </div>
+                <div class="header-row">
+                    <div class="left-column">Note: <span>{{ exam_note|default:"Attempt all questions" }}</span></div>
+                    <div class="right-column">Time: <span>{{ time|default:"1 Hr" }}</span></div>
+                </div>
+            </div>
+            <div class="separator"></div>
+            <div class="questions">
+                <img src="{% static 'images/logowatermark.png' %}" class="watermark" alt="Watermark">
+                {% for question in questions %}
+                    <p data-question-id="{{ question.id|default:'unknown' }}">
+                        <span class="question-number">Q{{ forloop.counter }}</span>
+                        <span class="question-text">{{ question.question|default:"No question text" }}</span>
+                    </p>
                 {% endfor %}
             </div>
-        {% else %}
-            <p class="no-questions">No questions selected.</p>
+        </div>
+        {% if not forloop.last %}
+            <div class="divider"></div>
         {% endif %}
-    </div>
-</body>
-</html>
+    {% endfor %}
+</div>

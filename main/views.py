@@ -1675,20 +1675,20 @@ def generate_pdf(request):
         max_marks = request.POST.get('max_marks', '10')
         time = request.POST.get('time', '1 hr')
         class_name = request.POST.get('class_name', 'B.Tech 4th Sem')
-        exam_date = request.POST.get('exam_date', '2025-04-28')
+        exam_date = request.POST.get('exam_date')#,f"datetime.now().strftime('%Y-%m-%d')")
+        formatted_exam_date = datetime.strptime(exam_date, '%Y-%m-%d').strftime('%d-%m-%Y')
         exam_type = request.POST.get('exam_type', '1st Internal Exam')
         exam_note = request.POST.get('exam_note', 'Attempt any four questions')
         num_parts = int(request.POST.get('num_parts', 1))
-        
         # Get subject name
         subject_name = SubjectMaster.objects.get(id=subject_id).name if subject_id else 'Selected Questions'
-        
+        print(exam_date)
         # Build context for template
         context = {
             'questions': questions,
             'subject_name': subject_name,
             'class_name': class_name,
-            'exam_date': exam_date,
+            'exam_date': formatted_exam_date,
             'exam_type': exam_type,
             'exam_note': exam_note,
             'max_marks': int(max_marks) if max_marks.isdigit() else 10,
