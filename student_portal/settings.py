@@ -180,13 +180,16 @@ if DEBUG:
     STATICFILES_DIRS = [
         BASE_DIR / "static",
     ]
-
 # Media configuration
 MEDIA_URL = "/media/"  # URL path for media files
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 # These should be set to False in development
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = not DEBUG  # Disable in DEBUG for local testing
+SECURE_HSTS_SECONDS = 31536000  # Enable HSTS for 1 year
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True  # Apply to subdomains
+SECURE_HSTS_PRELOAD = True  # Allow HSTS preload
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SESSION_COOKIE_SECURE = not DEBUG  # Cookies over HTTPS in production
+CSRF_COOKIE_SECURE = not DEBUG  # CSRF cookies over HTTPS in production
+
 LOGIN_REDIRECT_URL = '/dashboard/'
