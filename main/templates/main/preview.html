@@ -11,24 +11,35 @@
     }
     .a4-page {
         width: 210mm;
-        height: 297mm;
+        height: 297mm; /* Fixed A4 height for preview */
         border: 1px solid #ccc;
         margin: 5px auto;
         padding: 5mm;
         background: #fff;
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        overflow: hidden;
         font-family: Arial, sans-serif;
+        box-sizing: border-box;
     }
     .a4-page .exam-header {
         text-align: center;
         margin-bottom: 10px;
     }
-    .a4-page .exam-header h1 {
+    .a4-page .exam-header .university-name {
+        font-size: 16pt;
+        font-weight: bold;
+        font-family: Arial, sans-serif;
+        margin-bottom: 4px;
+        max-width: 180mm; /* Constrain long text */
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .a4-page .exam-header .subject-name {
         font-size: 13pt;
         font-weight: bold;
         font-family: Arial, sans-serif;
-        margin-bottom: 8px;
+        max-width: 180mm; /* Constrain long text */
+        margin-left: auto;
+        margin-right: auto;
     }
     .a4-page .header-details {
         font-size: 10pt;
@@ -39,14 +50,21 @@
     .a4-page .header-row {
         display: flex;
         margin: 0;
+        width: 100%;
     }
     .a4-page .header-row .left-column {
         flex: 1;
         text-align: left;
+        max-width: 50%;
+        overflow-wrap: break-word;
+        padding-right: 5px;
     }
     .a4-page .header-row .right-column {
         flex: 1;
         text-align: right;
+        max-width: 50%;
+        overflow-wrap: break-word;
+        padding-left: 5px;
     }
     .a4-page .questions {
         font-size: 12pt;
@@ -66,10 +84,22 @@
     .a4-page .questions .question-text {
         display: inline-block;
         flex: 1;
+        overflow-wrap: break-word;
     }
     .part {
         position: relative;
         margin-bottom: 0;
+        min-height: 200px; /* Ensure space for watermark */
+    }
+    .part .watermark {
+        position: absolute;
+        top: 70%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 150px;
+        height: auto;
+        opacity: 0.3;
+        z-index: 0;
     }
     .divider {
         border-top: 1px solid #fff;
@@ -87,7 +117,7 @@
         margin-right: auto;
     }
     .btn-download {
-        margin-right: 2px; /* Add 2px space to the right of the Download PDF button */
+        margin-right: 2px;
     }
     .no-questions {
         font-size: 12pt;
@@ -95,14 +125,22 @@
         text-align: center;
         margin-top: 20px;
     }
-
-    /* Print-specific CSS */
+    .question-editor {
+        margin-bottom: 20px;
+        max-width: 300px; /* Constrain editor width */
+    }
+    .question-editor textarea {
+        width: 100%;
+        min-height: 80px;
+        margin-bottom: 10px;
+        resize: vertical;
+    }
     @media print {
         body * {
-            visibility: hidden; /* Hide everything by default */
+            visibility: hidden;
         }
         #a4-preview, #a4-preview * {
-            visibility: visible; /* Show only the A4 preview area */
+            visibility: visible;
         }
         #a4-preview {
             position: absolute;
@@ -112,28 +150,23 @@
             height: auto;
         }
         .a4-page {
-            box-shadow: none; /* Remove shadow for printing */
-            border: none; /* Remove border for printing */
+            box-shadow: none;
+            border: none;
             margin: 0;
             padding: 5mm;
             width: 210mm;
-            height: auto; /* Allow content to flow naturally */
+            height: auto; /* Allow multi-page content in PDF/print */
         }
-        /* Ensure parts stay on the same page */
         .part {
             page-break-inside: avoid;
         }
-        /* Remove page break on divider to keep all parts on one page */
         .divider {
-            page-break-before: auto; /* Override previous page-break-before: always */
-            /* Removed border-top override to keep it white */
+            page-break-before: auto;
         }
-        /* Remove browser-added headers and footers */
         @page {
-            margin: 0; /* Remove default margins */
-            size: A4; /* Ensure A4 size */
+            margin: 0;
+            size: A4; /* Enforce A4 size (210mm x 297mm) */
         }
-        /* Hide browser print headers/footers (works in some browsers) */
         @page {
             @top-left { content: none; }
             @top-center { content: none; }
@@ -145,7 +178,7 @@
     }
 </style>
 
-<input type="hidden" id="hidden_list" name="hidden_list" value="">
+<input type="hidden" id="hidden_list" name="hidden_list">
 
 <div class="container">
     <div class="header-section">
@@ -194,7 +227,7 @@
             <div class="row mt-3">
                 <div class="col-md-6">
                     <label for="exam_note">Note</label>
-                    <input type="text" id="exam_note" name="exam_note" class="form-control" placeholder="e.g., Attempt any four questions" value="{% if exam_note %}{{ exam_note }}{% else %}Attempt any four questions{% endif %}">
+                    <input type="text" id="exam_note" name="exam_note" class="form-control" placeholder="e.g., Attempt all questions" value="{% if exam_note %}{{ exam_note }}{% else %}Attempt all questions{% endif %}">
                 </div>
                 <div class="col-md-2">
                     <label for="num_parts">Split Parts</label>
@@ -205,75 +238,97 @@
                     </select>
                 </div>
                 <div class="col-md-4 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary btn-download"><i class="fa fa-download" aria-hidden="true"></i>&nbsp;Download PDF</button>
-                    <button class="btn btn-success btn-print" onclick="printA4Preview(event)"><i class="fa fa-print" aria-hidden="true"></i>&nbsp;Print Preview</button>
+                    <button type="submit" class="btn btn-primary btn-download"><i class="fa fa-download" aria-hidden="true"></i> Download PDF</button>
+                    <button class="btn btn-success btn-print" onclick="printA4Preview(event)"><i class="fa fa-print" aria-hidden="true"></i> Print Preview</button>
                 </div>
             </div>
         </form>
     </div>
 
-    <div id="a4-preview">
-        {% if questions %}
-            <div class="a4-page" id="page-template">
-                <div class="part" style="--num-parts: 1;">
-                    <div class="exam-header">
-                        <h1>{% if subject_name %}{{ subject_name }}{% else %}Selected Questions{% endif %} (Internal Examination)</h1>
+    <div class="row">
+        <div class="col-md-3 question-editor">
+            <h4>Edit Questions</h4>
+            {% if questions %}
+                {% for question in questions %}
+                    <div class="mb-3">
+                        <label for="question-{{ question.id }}">Question {{ forloop.counter }}</label>
+                        <textarea class="form-control question-text-input" id="question-{{ question.id }}" data-question-id="{{ question.id }}">{{ question.question|default:"No question text" }}</textarea>
                     </div>
-                    <div class="header-details">
-                        <div class="header-row">
-                            <div class="left-column">Class: <span id="preview-class">{% if class_name %}{{ class_name }}{% else %}B.Tech 4th Sem{% endif %}</span></div>
-                            <div class="right-column">Date:- <span id="preview-date">{% if exam_date %}{{ exam_date|date:"d-m-Y" }}{% else %}28-04-2025{% endif %}</span></div>
-                        </div>
-                        <div class="header-row">
-                            <div class="left-column">Type: <span id="preview-type">1st Internal Exam</span></div>
-                            <div class="right-column">Max Marks: <span id="preview-marks">{% if max_marks %}{{ max_marks }}{% else %}10{% endif %}</span></div>
-                        </div>
-                        <div class="header-row">
-                            <div class="left-column">Note: <span id="preview-note">{% if exam_note %}{{ exam_note }}{% else %}Attempt any four questions{% endif %}</span></div>
-                            <div class="right-column">Time: <span id="preview-time">1 hr</span></div>
+                {% endfor %}
+            {% else %}
+                <p class="text-danger">No questions available to edit.</p>
+            {% endif %}
+        </div>
+        <div class="col-md-9">
+            <div id="a4-preview">
+                {% if questions %}
+                    <div class="a4-page" id="page-template">
+                        <div class="part" style="--num-parts: 1;">
+                            <img src="{% static 'images/logo.png' %}" class="watermark" alt="Watermark">
+                            <div class="exam-header">
+                                <div class="university-name">Hemvati Nandan Bahuguna Garhwal University</div>
+                                <div class="subject-name">{% if subject_name %}{{ subject_name }}{% else %}Selected Questions{% endif %} (Internal Examination)</div>
+                            </div>
+                            <div class="header-details">
+                                <div class="header-row">
+                                    <div class="left-column">Class: <span id="preview-class">{% if class_name %}{{ class_name }}{% else %}B.Tech 4th Sem{% endif %}</span></div>
+                                    <div class="right-column">Date:- <span id="preview-date">{% if exam_date %}{{ exam_date|date:"d-m-Y" }}{% else %}28-04-2025{% endif %}</span></div>
+                                </div>
+                                <div class="header-row">
+                                    <div class="left-column">Type: <span id="preview-type">1st Internal Exam</span></div>
+                                    <div class="right-column">Max Marks: <span id="preview-marks">{% if max_marks %}{{ max_marks }}{% else %}10{% endif %}</span></div>
+                                </div>
+                                <div class="header-row">
+                                    <div class="left-column">Note: <span id="preview-note">{% if exam_note %}{{ exam_note }}{% else %}Attempt all questions{% endif %}</span></div>
+                                    <div class="right-column">Time: <span id="preview-time">1 hr</span></div>
+                                </div>
+                            </div>
+                            <div class="separator"></div>
+                            <div class="questions" id="questions-part-0">
+                                {% for question in questions %}
+                                    <p data-question-id="{{ question.id }}">
+                                        <span class="question-number">Q{{ forloop.counter }}</span>
+                                        <span class="question-text">{{ question.question|default:"No question text" }}</span>
+                                    </p>
+                                {% endfor %}
+                            </div>
                         </div>
                     </div>
-                    <div class="separator"></div>
-                    <div class="questions" id="questions-part-0">
-                        {% for question in questions %}
-                            <p data-question-id="{{ question.id }}">
-                                <span class="question-number">Q{{ forloop.counter }}</span>
-                                <span class="question-text">{{ question.question|default:"No question text" }}</span>
-                            </p>
-                        {% endfor %}
-                    </div>
-                </div>
+                {% else %}
+                    <p class="no-questions">No questions selected.</p>
+                {% endif %}
             </div>
-        {% else %}
-            <p class="no-questions">No questions selected.</p>
-        {% endif %}
+        </div>
     </div>
 </div>
 
-<!-- JavaScript to store the list in the hidden input -->
-<script>
-    $(document).ready(function() {
-        // Get the list from the Django template
-        const myList = {{ my_list|safe|to_json }};
-
-        // Store the list as a JSON string in the hidden input
-        $('#hidden_list').val(JSON.stringify(myList));
-
-        // Also set the form's hidden input value (for submission)
-        $('#form_hidden_list').val(JSON.stringify(myList));
-    });
-</script>
-
+<!-- JavaScript to handle question editing and preview -->
+{{ my_list|json_script:"my_list_data" }}
 <script>
 $(document).ready(function () {
-    // Store questions as raw text to avoid DOM issues
+    // Initialize questions array
     const allQuestions = [];
     {% for question in questions %}
         allQuestions.push({
             id: "{{ question.id }}",
-            text: "{{ question.question|escapejs }}"
+            text: "{{ question.question|escapejs }}",
+            editedText: "{{ question.question|escapejs }}" // Track edited text
         });
     {% endfor %}
+
+    // Set hidden inputs
+    try {
+        const myList = JSON.parse(document.getElementById('my_list_data').textContent);
+        console.log('myList:', myList);
+        const jsonString = JSON.stringify(myList);
+        $('#hidden_list').val(jsonString);
+        // Update selected_questions with only text (edited or original)
+        const selectedQuestions = allQuestions.map(q => q.editedText);
+        $('#form_hidden_list').val(JSON.stringify(selectedQuestions));
+        console.log('form_hidden_list value:', $('#form_hidden_list').val());
+    } catch (e) {
+        console.error('Failed to parse myList:', e);
+    }
 
     function updatePreview() {
         const subject = $('#subject option:selected').text() || 'Selected Questions';
@@ -282,11 +337,10 @@ $(document).ready(function () {
         const time = $('#time').val() || '1 hr';
         const className = $('#class_name').val() || 'B.Tech 4th Sem';
         const rawExamDate = $('#exam_date').val() || '2025-04-28';
-        // Format date to DD-MM-YYYY
         const dateParts = rawExamDate.split('-');
         const examDate = dateParts.length === 3 ? `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}` : rawExamDate;
         const examType = $('#exam_type').val() || '1st Internal Exam';
-        const examNote = $('#exam_note').val() || 'Attempt any four questions';
+        const examNote = $('#exam_note').val() || 'Attempt all questions';
         const numParts = parseInt($('#num_parts').val()) || 1;
 
         // Clear previous preview
@@ -304,10 +358,14 @@ $(document).ready(function () {
         for (let i = 0; i < numParts; i++) {
             const $part = $('<div class="part"></div>').css('--num-parts', numParts);
 
+            // Add watermark
+            $part.append('<img src="{% static "images/logo.png" %}" class="watermark" alt="Watermark">');
+
             // Add exam header
             $part.append(`
                 <div class="exam-header">
-                    <h1>${subject} (Internal Examination)</h1>
+                    <div class="university-name">Hemvati Nandan Bahuguna Garhwal University</div>
+                    <div class="subject-name">${subject} (Internal Examination)</div>
                 </div>
                 <div class="header-details">
                     <div class="header-row">
@@ -328,14 +386,14 @@ $(document).ready(function () {
             // Add separator
             $part.append('<div class="separator"></div>');
 
-            // Add all questions (same for each part)
+            // Add questions with edited text
             const $questionsDiv = $('<div class="questions"></div>');
             allQuestions.forEach((question, index) => {
                 const questionNumber = index + 1;
                 $questionsDiv.append(`
                     <p data-question-id="${question.id}">
                         <span class="question-number">Q${questionNumber}</span>
-                        <span class="question-text">${question.text || 'No question text'}</span>
+                        <span class="question-text">${question.editedText || 'No question text'}</span>
                     </p>
                 `);
             });
@@ -351,6 +409,10 @@ $(document).ready(function () {
 
         $('#a4-preview').append($page);
 
+        // Update selected_questions with only text
+        const selectedQuestions = allQuestions.map(q => q.editedText);
+        $('#form_hidden_list').val(JSON.stringify(selectedQuestions));
+
         console.log('Updated preview:', {
             subject,
             maxMarks,
@@ -360,11 +422,26 @@ $(document).ready(function () {
             examType,
             examNote,
             numParts,
-            totalQuestions: allQuestions.length
+            totalQuestions: allQuestions.length,
+            selectedQuestions
         });
     }
 
-    // Attach event listeners
+    // Event listener for question text editing
+    $('.question-text-input').on('input', function() {
+        const questionId = $(this).data('question-id');
+        const newText = $(this).val();
+        const question = allQuestions.find(q => q.id === questionId.toString());
+        if (question) {
+            question.editedText = newText;
+            console.log('Updated question:', { id: questionId, text: newText });
+            updatePreview();
+        } else {
+            console.error('Question not found for ID:', questionId);
+        }
+    });
+
+    // Attach event listeners for form inputs
     $('#subject, #max_marks, #time, #class_name, #exam_date, #exam_type, #exam_note, #num_parts').on('change input', updatePreview);
 
     // Initial render
@@ -374,11 +451,8 @@ $(document).ready(function () {
 
 // Function to print the A4 preview area
 function printA4Preview(event) {
-    // Prevent default behavior and stop event propagation
     event.preventDefault();
     event.stopPropagation();
-
-    // Open the print dialog
     window.print();
 }
 </script>

@@ -1628,7 +1628,7 @@ def preview_questions(request):
         
         context = {
             'selected_subject': selected_subject,
-            'selected_questions': selected_questions,
+            'my_list': selected_questions,
             'subjects': subjects,
             'questions': questions,
             'subject_name': subject_name.title() if subject_name else None,
@@ -1646,22 +1646,31 @@ from weasyprint import HTML
 
 def generate_pdf(request):
     if request.method != 'POST':
-        return HttpResponse("Method not allowed", status=405)
+        messages.error(request, "Method not allowed")
+        return redirect('preview')  # Redirect to form page
+
     try:
         selected_questions = request.POST.get('selected_questions', '[]')
-        selected_questions = ["38664", "38665", "38666"]
+        
+        # Parse selected_questions as a list of text strings
+        try:
+            selected_questions_texts = json.loads(selected_questions)
+            
+            if not isinstance(selected_questions_texts, list):
+                selected_questions_texts = []
+        except json.JSONDecodeError:
+            messages.error(request, "Invalid question data")
+            # Store form data in session to repopulate
+            request.session['form_data'] = request.POST.dict()
+            return redirect('preview')
 
+        # Create mock Question objects with question text
+        questions = [
+            type('Question', (), {'question': text})()
+            for text in selected_questions_texts
+        ]
 
-        # Handle selected_questions
-        if isinstance(selected_questions, list):
-            selected_questions_ids = selected_questions
-        else:
-            try:
-                selected_questions_ids = json.loads(selected_questions)
-                if not isinstance(selected_questions_ids, list):
-                    selected_questions_ids = []
-            except json.JSONDecodeError:
-                selected_questions_ids = []
+        # Get other form data
         subject_id = request.POST.get('subject')
         max_marks = request.POST.get('max_marks', '10')
         time = request.POST.get('time', '1 hr')
@@ -1671,9 +1680,10 @@ def generate_pdf(request):
         exam_note = request.POST.get('exam_note', 'Attempt any four questions')
         num_parts = int(request.POST.get('num_parts', 1))
         
-        questions = InternalquestionList.objects.filter(id__in=selected_questions_ids)
+        # Get subject name
         subject_name = SubjectMaster.objects.get(id=subject_id).name if subject_id else 'Selected Questions'
         
+        # Build context for template
         context = {
             'questions': questions,
             'subject_name': subject_name,
@@ -1685,7 +1695,8 @@ def generate_pdf(request):
             'time': time,
             'num_parts': num_parts,
             'num_parts_range': range(num_parts),
-        }        
+        }    
+                
         # Render the PDF-specific template
         html_string = render_to_string('main/pdf_a4_preview.html', context, request=request)
         
@@ -1699,4 +1710,6 @@ def generate_pdf(request):
         response.write(pdf_file)
         return response
     except Exception as e:
-        return HttpResponse(f"Error generating PDF: {str(e)}", status=500)
+        messages.error(request, f"Error generating PDF: {str(e)}")
+        request.session['form_data'] = request.POST.dict()
+        return redirect('preview')
