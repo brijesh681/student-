@@ -322,12 +322,10 @@ $(document).ready(function () {
     // Set hidden inputs
     try {
         const myList = JSON.parse(document.getElementById('my_list_data').textContent);
-        console.log('myList:', myList);
         const jsonString = JSON.stringify(myList);
         $('#hidden_list').val(jsonString);
         const selectedQuestions = allQuestions.map(q => q.editedText);
         $('#form_hidden_list').val(JSON.stringify(selectedQuestions));
-        console.log('form_hidden_list value:', $('#form_hidden_list').val());
     } catch (e) {
         console.error('Failed to parse myList:', e);
     }
@@ -404,19 +402,6 @@ $(document).ready(function () {
 
         const selectedQuestions = allQuestions.map(q => q.editedText);
         $('#form_hidden_list').val(JSON.stringify(selectedQuestions));
-
-        console.log('Updated preview:', {
-            subject,
-            maxMarks,
-            time,
-            className,
-            examDate,
-            examType,
-            examNote,
-            numParts,
-            totalQuestions: allQuestions.length,
-            selectedQuestions
-        });
     }
 
     $('.question-text-input').on('input', function() {
@@ -425,7 +410,6 @@ $(document).ready(function () {
         const question = allQuestions.find(q => q.id === questionId.toString());
         if (question) {
             question.editedText = newText;
-            console.log('Updated question:', { id: questionId, text: newText });
             updatePreview();
         } else {
             console.error('Question not found for ID:', questionId);
@@ -434,7 +418,6 @@ $(document).ready(function () {
 
     $('#subject, #max_marks, #time, #class_name, #exam_date, #exam_type, #exam_note, #num_parts').on('change input', updatePreview);
 
-    console.log('Initial render');
     updatePreview();
 });
 
