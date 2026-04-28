@@ -1,4 +1,6 @@
-
+config/credentials.json
+env/
+*.env
 __pycache__/
 ./main/migrations/
 .coverage
