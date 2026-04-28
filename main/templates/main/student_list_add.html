@@ -155,6 +155,8 @@
                             <th style="text-align: center;color:#0061F3;">Roll No</th>
                             <th style="text-align: center;color:#0061F3;">Name</th>
                             <th style="text-align: center;color:#0061F3;">Email</th>
+                            <th style="text-align: center;color:#0061F3;">department</th>
+                            <th style="text-align: center;color:#0061F3;">course</th>
                             <th style="text-align: center;color:#0061F3;">Batch</th>
                             <th style="text-align: center;color:#0061F3;">Action</th>
                         </tr>
@@ -166,6 +168,8 @@
                                 <td>{{ student.roll_no }}</td>
                                 <td>{{ student.name }}</td>
                                 <td>{{ student.email|default:"N/A" }}</td>
+                                <td>{{ student.department|default:"N/A" }}</td>
+                                <td>{{ student.course|default:"N/A" }}</td>
                                 <td>{{ student.batch.name|default:"N/A" }}</td>
                                 <td>
                                     <a href="{% url 'edit_student' student.id %}" class="btn btn-primary btn-sm">

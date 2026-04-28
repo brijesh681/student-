@@ -1713,3 +1713,767 @@ def generate_pdf(request):
         messages.error(request, f"Error generating PDF: {str(e)}")
         request.session['form_data'] = request.POST.dict()
         return redirect('preview')
+
+
+
+
+from django.shortcuts import render, redirect, get_object_or_404
+from .models import *
+from .forms import *
+from django.http import JsonResponse
+
+def json_success(message="Success"):
+    return JsonResponse({'status': 'success', 'message': message})
+
+def school_list(request):
+    schools = Schoolname.objects.all()
+
+    if request.method == "POST":
+        form = SchoolForm(request.POST)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+
+            # 🔥 duplicate check (case insensitive)
+            exists = Schoolname.objects.filter(name__iexact=name).exists()
+
+            if exists:
+                messages.warning(request, "This school already exists!")
+                return redirect("school_list")
+
+            else:
+                form.save()
+                messages.success(request, "School added successfully!")
+
+            return redirect("school_list")
+
+        else:
+            messages.error(request, "Failed to add school. Please check the form.")
+        return redirect("school_list")
+
+    else:
+        form = SchoolForm()
+
+    return render(request, 'main/school_list.html', {
+        'form': form,
+        'schools': schools
+    })
+
+def update_school(request, id):
+    school = Schoolname.objects.get(id=id)
+
+    if request.method == "POST":
+        form = SchoolForm(request.POST, instance=school)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+
+            # 🔥 duplicate check (exclude current)
+            exists = Schoolname.objects.filter(
+                name__iexact=name
+            ).exclude(id=school.id).exists()
+
+            if exists:
+                messages.warning(request, "This school already exists!")
+                return redirect("school_list")
+
+            else:
+                form.save()
+                messages.success(request, "School updated successfully.")
+                return redirect('school_list')
+
+        else:
+            messages.warning(request, "Update failed.")
+            return redirect("school_list")
+
+    else:
+        form = SchoolForm(instance=school)
+
+    return render(request, 'main/update_school.html', {
+        'form': form
+    })
+
+
+def delete_school(request, id):
+    Schoolname.objects.get(id=id).delete()
+    messages.success(request, "School deleted successfully.")
+    return redirect("school_list")
+
+
+
+def load_departments(request):
+    school_id = request.GET.get('school_id')
+    departments = Department.objects.filter(school_id=school_id).values('id', 'name')
+    return JsonResponse(list(departments), safe=False)
+
+
+def department_list(request):
+    departments = Department.objects.select_related('school')
+
+    if request.method == "POST":
+        form = DepartmentForm(request.POST)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+            school = form.cleaned_data['school']
+
+            # 🔥 duplicate check (same school + same name)
+            exists = Department.objects.filter(
+                name__iexact=name,
+                school=school
+            ).exists()
+
+            if exists:
+                messages.warning(request, "This department already exists in selected school!")
+                return redirect("department_list")
+
+            else:
+                form.save()
+                messages.success(request, "Department added successfully!")
+
+            return redirect("department_list")
+
+        else:
+            messages.warning(request, "Failed to add department.")
+            return redirect("department_list")
+
+    else:
+        form = DepartmentForm()
+
+    return render(request, 'main/department_list.html', {
+        'form': form,
+        'departments': departments
+    })
+
+def update_department(request, id):
+    dept = Department.objects.get(id=id)
+
+    if request.method == "POST":
+        form = DepartmentForm(request.POST, instance=dept)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+            school = form.cleaned_data['school']
+
+            # 🔥 duplicate check (exclude current)
+            exists = Department.objects.filter(
+                name__iexact=name,
+                school=school
+            ).exclude(id=dept.id).exists()
+
+            if exists:
+                messages.warning(request, "This department already exists!")
+                return redirect("course_list")
+
+            else:
+                form.save()
+                messages.success(request, "Department updated successfully!")
+                return redirect("department_list")
+    else:
+        form = DepartmentForm(instance=dept)
+
+    return render(request, 'main/update_department.html', {
+        'form': form
+    })
+# 🔹 DELETE
+def delete_department(request, id):
+    Department.objects.get(id=id).delete()
+    messages.success(request, "Department deleted successfully!")
+    return redirect("department_list")
+
+
+def course_list(request):
+    courses = Course.objects.all()
+
+    if request.method == "POST":
+        form = CourseForm(request.POST)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+
+            # 🔥 duplicate check (case insensitive)
+            exists = Course.objects.filter(name__iexact=name).exists()
+
+            if exists:
+                messages.warning(request, "This course already exists!")
+                return redirect("course_list")
+
+            else:
+                form.save()
+                messages.success(request, "Course added successfully!")
+
+            return redirect("course_list")
+
+        else:
+            messages.warning(request, "Failed to add course.")
+            return redirect("course_list")
+
+    else:
+        form = CourseForm()
+
+    return render(request, 'main/course_list.html', {
+        'form': form,
+        'courses': courses
+    })
+
+def update_course(request, id):
+    course = Course.objects.get(id=id)
+
+    if request.method == "POST":
+        form = CourseForm(request.POST, instance=course)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+
+            # 🔥 duplicate check (exclude current)
+            exists = Course.objects.filter(
+                name__iexact=name
+            ).exclude(id=course.id).exists()
+
+            if exists:
+                messages.warning(request, "This course already exists!")
+                return redirect("course_list")
+
+            else:
+                form.save()
+                messages.success(request, "Course updated successfully!")
+                return redirect("course_list")
+    else:
+        form = CourseForm(instance=course)
+
+    return render(request, 'main/update_course.html', {
+        'form': form
+    })
+
+# 🔹 DELETE
+def delete_course(request, id):
+    Course.objects.get(id=id).delete()
+    messages.success(request, "Course deleted successfully!")
+    return redirect("course_list")
+
+def sync_semesters_for_batch(batch):
+    total = batch.duration * 2  # 2 semesters per year
+
+    # existing semester numbers
+    existing = set(
+        Semester.objects.filter(batch=batch)
+        .values_list('semester_number', flat=True)
+    )
+
+    # ➕ create missing
+    for i in range(1, total + 1):
+        if i not in existing:
+            Semester.objects.create(batch=batch, semester_number=i)
+
+    # ➖ delete extra (अगर duration घटा)
+    Semester.objects.filter(
+        batch=batch,
+        semester_number__gt=total
+    ).delete()
+
+def batch_list(request):
+    batches = Batch.objects.all()
+
+    if request.method == "POST":
+        form = BatchForm(request.POST)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+            duration = form.cleaned_data['duration']
+
+            exists = Batch.objects.filter(name=name).exists()
+
+            if exists:
+                messages.warning(request, "This batch already exists!")
+                return redirect("batch_list")
+
+            else:
+                batch = form.save()
+
+                sync_semesters_for_batch(batch)
+
+                messages.success(
+                    request,
+                    f"Batch added with {duration * 2} semesters!"
+                )
+
+            return redirect("batch_list")
+
+        else:
+            messages.warning(request, "This batch already exists!!")
+            return redirect("batch_list")
+
+    else:
+        form = BatchForm()
+
+    return render(request, 'main/batch_list.html', {
+        'form': form,
+        'batches': batches
+    })
+
+def update_batch(request, id):
+    batch = Batch.objects.get(id=id)
+
+    if request.method == "POST":
+        form = BatchForm(request.POST, instance=batch)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+            duration = form.cleaned_data['duration']
+
+            exists = Batch.objects.filter(name=name).exclude(id=batch.id).exists()
+
+            if exists:
+                messages.warning(request, "This batch already exists!")
+                return redirect("batch_list")
+            else:
+                batch = form.save()
+
+                # 🔥 semesters auto adjust
+                sync_semesters_for_batch(batch)
+
+                messages.success(
+                    request,
+                    f"Batch updated with {duration * 2} semesters!"
+                )
+                return redirect("batch_list")
+        else:
+            messages.warning(request, "Update failed.")
+            return redirect("batch_list")
+
+    else:
+        form = BatchForm(instance=batch)
+
+    return render(request, 'main/update_batch.html', {
+        'form': form
+    })
+
+# 🔹 DELETE
+def delete_batch(request, id):
+    Batch.objects.get(id=id).delete()
+    messages.success(request, "Batch deleted successfully!")
+    return redirect("batch_list")
+
+def semester_list(request):
+    semesters = Semester.objects.select_related('batch')
+
+    if request.method == "POST":
+        form = SemesterForm(request.POST)
+
+        if form.is_valid():
+            batch = form.cleaned_data['batch']
+            semester_number = form.cleaned_data['semester_number']
+
+            # 🔥 duplicate check
+            exists = Semester.objects.filter(
+                batch=batch,
+                semester_number=semester_number
+            ).exists()
+
+            if exists:
+                messages.warning(request, "This semester already exists for selected batch!")
+                return redirect('semester_list')
+                
+            else:
+                form.save()
+                messages.success(request, "Semester added successfully!")
+
+            return redirect('semester_list')
+
+        else:
+            messages.warning(request, "Failed to add semester.")
+            return redirect('semester_list')
+
+    else:
+        form = SemesterForm()
+
+    return render(request, 'main/semester_list.html', {
+        'form': form,
+        'semesters': semesters
+    })
+
+def update_semester(request, id):
+    sem = Semester.objects.get(id=id)
+
+    if request.method == "POST":
+        form = SemesterForm(request.POST, instance=sem)
+
+        if form.is_valid():
+            batch = form.cleaned_data['batch']
+            semester_number = form.cleaned_data['semester_number']
+
+            # 🔥 duplicate check (exclude current)
+            exists = Semester.objects.filter(
+                batch=batch,
+                semester_number=semester_number
+            ).exclude(id=sem.id).exists()
+
+            if exists:
+                messages.warning(request, "This semester already exists!")
+                return redirect('semester_list')
+
+            else:
+                form.save()
+                messages.success(request, "Semester updated successfully!")
+                return redirect('semester_list')
+
+        else:
+            messages.warning(request, "Update failed.")
+            return redirect('semester_list')
+    else:
+        form = SemesterForm(instance=sem)
+
+    return render(request, 'main/update_semester.html', {
+        'form': form
+    })
+
+# 🔹 DELETE
+def delete_semester(request, id):
+    Semester.objects.get(id=id).delete()
+    messages.success(request, "Semester deleted successfully!")
+    return redirect('semester_list')
+
+
+def subject_list(request):
+    subjects = Subjects.objects.select_related('department', 'semester', 'course')
+
+    if request.method == "POST":
+        form = SubjectForm(request.POST)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+            department = form.cleaned_data['department']
+            course = form.cleaned_data['course']
+            semester = form.cleaned_data['semester']
+
+            # 🔥 duplicate check
+            exists = Subjects.objects.filter(
+                name=name,
+                department=department,
+                course=course,
+                semester=semester
+            ).exists()
+
+            if exists:
+                messages.warning(request, "This subject already exists for selected course, department and semester!")
+                return redirect('subjects_list')
+
+            else:
+                form.save()
+                messages.success(request, "Subject added successfully!")
+            return redirect('subjects_list')
+
+        else:
+            messages.warning(request, "Failed to add subject.")
+            return redirect('subjects_list')
+    else:
+        form = SubjectForm()
+
+    return render(request, 'main/subjects_list.html', {
+        'form': form,
+        'subjects': subjects
+    })
+
+def update_subject(request, id):
+    subject = Subjects.objects.get(id=id)
+
+    if request.method == "POST":
+        form = SubjectForm(request.POST, instance=subject)
+
+        if form.is_valid():
+            name = form.cleaned_data['name']
+            department = form.cleaned_data['department']
+            course = form.cleaned_data['course']
+            semester = form.cleaned_data['semester']
+
+            # 🔥 duplicate check (exclude current record)
+            exists = Subjects.objects.filter(
+                name=name,
+                department=department,
+                course=course,
+                semester=semester
+            ).exclude(id=subject.id).exists()
+
+            if exists:
+                messages.warning(request, "This subject already exists!")
+                return redirect('subjects_list')
+
+            else:
+                form.save()
+                messages.success(request, "Subject updated successfully!")
+                return redirect('subjects_list')
+
+        else:
+            messages.warning(request, "Update failed.")
+            return redirect('subjects_list')
+
+    else:
+        form = SubjectForm(instance=subject)
+
+    return render(request, 'main/update_subject.html', {
+        'form': form
+    })
+# 🔹 DELETE
+def delete_subject(request, id):
+    Subjects.objects.get(id=id).delete()
+    messages.success(request, "Subject deleted successfully!")
+    return redirect('subjects_list')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from django.db import IntegrityError, transaction
+
+def students_subject_list(request):
+    data = StudentSubjects.objects.select_related(
+        'student_semester__student',
+        'student_semester__semester',
+        'subject'
+    )
+
+    students = Student.objects.all()
+    semesters = Semester.objects.all()
+    subjects = Subjects.objects.none()
+
+    if request.method == "POST":
+        student_id = request.POST.get('student')
+        semester_id = request.POST.get('semester')
+        subject_ids = request.POST.getlist('subjects')
+
+        if not student_id or not semester_id:
+            messages.error(request, "Please select student and semester")
+            return redirect('students_subject_list')
+
+        if not subject_ids:
+            messages.warning(request, "Please select at least one subject")
+            return redirect('students_subject_list')
+
+        # 🔥 create/get student_semester
+        ss, _ = StudentSemester.objects.get_or_create(
+            student_id=student_id,
+            semester_id=semester_id
+        )
+
+        # 🔥 existing subjects (single query)
+        existing_ids = set(
+            StudentSubjects.objects.filter(student_semester=ss)
+            .values_list('subject_id', flat=True)
+        )
+
+        # 🔥 split new vs duplicate
+        subject_ids = [int(s) for s in subject_ids]
+        new_ids = [sid for sid in subject_ids if sid not in existing_ids]
+        dup_ids = [sid for sid in subject_ids if sid in existing_ids]
+
+        created_count = 0
+
+        # 🔥 bulk create (fast)
+        objs = [
+            StudentSubjects(student_semester=ss, subject_id=sid)
+            for sid in new_ids
+        ]
+
+        if objs:
+            try:
+                with transaction.atomic():
+                    StudentSubjects.objects.bulk_create(objs, ignore_conflicts=True)
+                created_count = len(objs)
+            except IntegrityError:
+                # fallback (rare)
+                for sid in new_ids:
+                    StudentSubjects.objects.get_or_create(
+                        student_semester=ss,
+                        subject_id=sid
+                    )
+                created_count = len(new_ids)
+
+        # 🔥 messages
+        if created_count:
+            messages.success(request, f"{created_count} subject(s) added successfully.")
+
+        if dup_ids:
+            messages.warning(
+                request,
+                f"{len(dup_ids)} subject(s) were already assigned and were skipped."
+            )
+
+        return redirect('students_subject_list')
+
+    return render(request, 'main/students_subject_list.html', {
+        'data': data,
+        'students': students,
+        'semesters': semesters,
+        'subjects': subjects
+    })
+from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib import messages
+
+def update_student_subject(request, pk):
+    obj = get_object_or_404(StudentSubjects, pk=pk)
+
+    student_sem = obj.student_semester
+
+    subjects = Subjects.objects.filter(
+        semester=student_sem.semester
+    )
+
+    # 🔥 already selected subjects
+    selected = set(
+        StudentSubjects.objects.filter(
+            student_semester=student_sem
+        ).values_list('subject_id', flat=True)
+    )
+
+    if request.method == "POST":
+        subject_ids = request.POST.getlist('subjects')
+        subject_ids = set(map(int, subject_ids))
+
+        added = 0
+        skipped = 0
+
+        for sid in subject_ids:
+            if sid in selected:
+                skipped += 1
+            else:
+                StudentSubjects.objects.create(
+                    student_semester=student_sem,
+                    subject_id=sid
+                )
+                added += 1
+
+        # 🔥 messages
+        if added:
+            messages.success(request, f"{added} subject(s) added successfully!")
+
+        if skipped:
+            messages.warning(request, f"{skipped} subject(s) already exist!")
+
+        return redirect('students_subject_list')
+
+    return render(request, 'main/update_student_subject.html', {
+        'student_sem': student_sem,
+        'subjects': subjects,
+        'selected': selected
+    })
+
+# 🔹 DELETE
+def delete_student_subject(request, pk):
+    obj = get_object_or_404(StudentSubjects, id=pk)
+    obj.delete()
+    messages.success(request, "Deleted successfully!")
+    return redirect('students_subject_list')
+
+
+
+
+
+
+def student_semester_list(request):
+    data = StudentSemester.objects.select_related('student', 'semester')
+
+    if request.method == "POST":
+        form = StudentSemesterForm(request.POST)
+
+        if form.is_valid():
+            student = form.cleaned_data['student']
+            semester = form.cleaned_data['semester']
+
+            # 🔥 check duplicate
+            exists = StudentSemester.objects.filter(
+                student=student,
+                semester=semester
+            ).exists()
+
+            if exists:
+                messages.warning(request, "This student semester already exists!")
+            else:
+                form.save()
+                messages.success(request, "Student Semester added successfully!")
+
+            return redirect('student_semester_list')
+
+        else:
+            messages.error(request, "Failed to add record.")
+    else:
+        form = StudentSemesterForm()
+
+    return render(request, 'main/student_semester_list.html', {
+        'form': form,
+        'data': data
+    })
+
+def update_student_semester(request, id):
+    obj = StudentSemester.objects.get(id=id)
+
+    if request.method == "POST":
+        form = StudentSemesterForm(request.POST, instance=obj)
+
+        if form.is_valid():
+            student = form.cleaned_data['student']
+            semester = form.cleaned_data['semester']
+
+            exists = StudentSemester.objects.filter(
+                student=student,
+                semester=semester
+            ).exclude(id=obj.id).exists()
+            if exists:
+                messages.warning(request, "This combination already exists!")
+                return redirect('student_semester_list')
+            else:
+                form.save()
+                messages.success(request, "Updated successfully!")
+                return redirect('student_semester_list')
+
+        else:
+            messages.error(request, "Update failed.")
+            return redirect('student_semester_list')
+    else:
+        form = StudentSemesterForm(instance=obj)
+
+    return render(request, 'main/update_student_semester.html', {
+        'form': form
+    })
+
+
+# 🔹 DELETE
+def delete_student_semester(request, id):
+    StudentSemester.objects.get(id=id).delete()
+    messages.success(request, "Deleted successfully!")
+    return redirect('student_semester_list')
+
+
+
+
+from django.http import JsonResponse
+
+def get_filtered_subjects(request):
+    student_id = request.GET.get('student_id')
+    semester_id = request.GET.get('semester_id')
+
+
+    if student_id and semester_id:
+        student = Student.objects.get(id=student_id)
+
+        subjects = Subjects.objects.filter(
+            semester_id=semester_id,
+            department=student.department,
+            course=student.course
+        ).values('id', 'name', 'semester__semester_number')
+    return JsonResponse(list(subjects), safe=False)

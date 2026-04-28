@@ -1,0 +1,39 @@
+{% extends 'main/base2.html' %}
+{% load widget_tweaks %}
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="card shadow-sm">
+
+        <div class="card-header d-flex align-items-center gap-2">
+            <a href="{% url 'subjects_list' %}" class="btn btn-primary rounded-circle"
+               style="width:40px; height:40px;">
+                <i class="fa fa-arrow-left"></i>
+            </a>
+
+            <h5>Update Subject</h5>
+        </div>
+
+        <div class="card-body">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {{ form.name|add_class:"form-control mb-2" }}
+                {{ form.department|add_class:"form-control mb-2" }}
+                {{ form.course|add_class:"form-control mb-2" }}
+                {{ form.semester|add_class:"form-control mb-2" }}
+                {{ form.is_practical }}
+                {{ form.max_marks|add_class:"form-control mb-2" }}
+                {{ form.passing_marks|add_class:"form-control mb-2" }}
+
+                <button class="btn btn-primary mt-2">Update</button>
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -12,32 +12,6 @@ class User(AbstractUser):
     def __str__(self):
         return self.email
 
-
-class Batch(models.Model):
-    name = models.CharField(max_length=100, unique=True)
-
-    def __str__(self):
-        return self.name
-
-
-# 2. Student model
-class Student(models.Model):
-    roll_no = models.CharField(max_length=20, unique=True)
-    name = models.CharField(max_length=100)
-    email = models.EmailField(blank=True, null=True)
-    batch = models.ForeignKey(Batch, on_delete=models.SET_NULL, null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.roll_no} - {self.name}"
-
-
-# 3. SubjectMaster model (subject list)
-class SubjectMaster(models.Model):
-    name = models.CharField(max_length=100, unique=True)
-
-    def __str__(self):
-        return self.name
 class Schoolname(models.Model):
     name = models.CharField(max_length=200, unique=True)
     def __str__(self):
@@ -48,8 +22,87 @@ class Department(models.Model):
     name = models.CharField(max_length=200, unique=True)
     def __str__(self):
         return self.name
+
+class Course(models.Model):
+    name = models.CharField(max_length=100)  # B.Tech
+    duration = models.IntegerField()  # in years (4)
+
+    def __str__(self):
+        return self.name
     
-# 4. StudentSubject model (student ka subject + PDF)
+class Batch(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    duration = models.IntegerField()  # years, e.g. 4, 2
+    def __str__(self):
+        return self.name
+class Semester(models.Model):
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE)
+    semester_number = models.IntegerField()  # 1 to 8
+
+    def __str__(self):
+        return f"Sem {self.semester_number} - {self.batch}"
+
+
+
+# 2. Student model
+class Student(models.Model):
+    roll_no = models.CharField(max_length=20, unique=True)
+    name = models.CharField(max_length=100)
+    email = models.EmailField(blank=True, null=True)
+    batch = models.ForeignKey(Batch, on_delete=models.SET_NULL, null=True, blank=True)
+    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True)
+    course= models.ForeignKey(Course, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.roll_no} - {self.name}"
+
+class Subjects(models.Model):
+    name = models.CharField(max_length=100)
+    department = models.ForeignKey(Department, on_delete=models.CASCADE)
+    course= models.ForeignKey(Course, on_delete=models.CASCADE, null=True, blank=True)
+    semester = models.ForeignKey(Semester, on_delete=models.CASCADE)
+    max_marks = models.IntegerField()
+    def __str__(self):
+        return f"{self.name} (Sem {self.semester.semester_number})"
+    
+class StudentSemester(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    semester = models.ForeignKey(Semester, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.student} - {self.semester}"
+    
+class StudentSubjects(models.Model):
+    student_semester = models.ForeignKey(StudentSemester, on_delete=models.CASCADE)
+    subject = models.ForeignKey(Subjects, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.student_semester} - {self.subject}"
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student_semester', 'subject'],
+                name='unique_student_subject'
+            )
+        ]
+    
+class Marks(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    subject = models.ForeignKey(Subjects, on_delete=models.CASCADE)
+    marks = models.IntegerField(null=True, blank=True)
+
+
+    def __str__(self):
+        return f"{self.student} - {self.subject}"
+    
+# 3. SubjectMaster model (subject list)
+class SubjectMaster(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name
+
 class StudentSubject(models.Model):
     student = models.ForeignKey(
         Student, related_name="student_subjects", on_delete=models.CASCADE
@@ -62,7 +115,7 @@ class StudentSubject(models.Model):
 
     def __str__(self):
         return f"{self.student.roll_no} - {self.subject.name}"
-
+    
 
 # models.py
 
@@ -132,3 +185,5 @@ class InternalquestionList(models.Model):
     class Meta:
         verbose_name = "Internal Questions List"
         verbose_name_plural = "Internal Questions List"
+
+

@@ -1,0 +1,74 @@
+{% extends 'main/base2.html' %}
+{% block content %}
+
+<div class="container mt-3">
+
+    <h4>Select Subjects</h4>
+
+    <form id="subjectForm">
+        {% csrf_token %}
+
+        <table class="table table-bordered text-center">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Select</th>
+                    <th>Subject Name</th>
+                    <th>Semester</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for sub in subjects %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+
+                    <td>
+                        <input type="checkbox" name="subjects" value="{{ sub.id }}"
+                        {% if sub.id in selected %}checked{% endif %}>
+                    </td>
+
+                    <td>{{ sub.name }}</td>
+
+                    <td>Sem {{ sub.semester.semester_number }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="text-center">
+            <button type="button" onclick="saveSubjects()" class="btn btn-success">
+                Save Subjects
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+
+function saveSubjects(){
+    let selected = [];
+
+    document.querySelectorAll('input[name="subjects"]:checked').forEach(el=>{
+        selected.push(el.value);
+    });
+
+    fetch("{% url 'save_student_subjects' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({subjects: selected})
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert("Subjects Saved Successfully ✅");
+    });
+}
+
+</script>
+
+{% endblock %}

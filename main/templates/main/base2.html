@@ -4,7 +4,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{% block title %}User Portal{% endblock %}</title>
+    <title>{% block title %}Admin Portal{% endblock %}</title>
     <link rel="icon" href="{% static 'images/title.png' %}" type="image/x-icon">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -12,6 +12,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <!-- Font Awesome for Icons -->
+     <!-- SELECT2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<!-- SELECT2 JS -->
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <!-- jQuery -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -140,7 +144,7 @@
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
         <div class="container">
-            <a class="navbar-brand" href="{% url 'dashboard' %}">User Portal</a>
+            <a class="navbar-brand" href="{% url 'dashboard' %}">Admin Portal</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -174,16 +178,16 @@
                     <i class="fas fa-user"></i> Profile
                 </a>
             </li>
-            <li class="nav-item">
+            <!-- <li class="nav-item">
                 <a class="nav-link {% active request 'batch_list_and_add' %}" href="{% url 'batch_list_and_add' %}">
                     <i class="fas fa-graduation-cap"></i> Batches
                 </a>
-            </li>
-            <li class="nav-item">
+            </li> -->
+            <!-- <li class="nav-item">
                 <a class="nav-link {% active request 'subject_list' %}" href="{% url 'subject_list' %}">
                     <i class="fas fa-book"></i>Subjects
                 </a>
-            </li>
+            </li> -->
             
             <li class="nav-item">
                 <a class="nav-link {% active request 'email_list' %}" href="{% url 'email_list' %}">
@@ -191,19 +195,64 @@
                     Email List
                 </a>
             </li>
-            <li class="nav-item">
+            <!-- <li class="nav-item">
                 <a class="nav-link {% active request 'student_subject_list' %}" href="{% url 'student_subject_list' %}">
                     <i class="fas fa-clipboard-list"></i> Assign Subjects
                 </a>
-            </li>
+            </li> -->
             <li class="nav-item">
                 <a class="nav-link {% active request 'student_list_add' %}" href="{% url 'student_list_add' %}">
                     <i class="fas fa-users"></i> Manage Students
                 </a>
             </li>
-            <li class="nav-item">
+            <!-- <li class="nav-item">
                 <a class="nav-link {% active request 'add_and_list_questions' %}" href="{% url 'add_and_list_questions' %}">
                     <i class="fas fa-users"></i> Internal Questions Paper
+                </a>
+            </li> -->
+            <li class="nav-item">
+                <a class="nav-link {% active request 'school_list' %}" href="{% url 'school_list' %}">
+                    <i class="fas fa-school"></i> Schools
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link {% active request 'department_list' %}" href="{% url 'department_list' %}">
+                    <i class="fas fa-building"></i> Departments
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link {% active request 'course_list' %}" href="{% url 'course_list' %}">
+                    <i class="fas fa-graduation-cap"></i> Courses
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link {% active request 'batch_list' %}" href="{% url 'batch_list' %}">
+                    <i class="fas fa-layer-group"></i> Batches
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link {% active request 'semester_list' %}" href="{% url 'semester_list' %}">
+                    <i class="fas fa-calendar-alt"></i> Semesters
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link {% active request 'subjects_list' %}" href="{% url 'subjects_list' %}">
+                    <i class="fas fa-book"></i> Subjects
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% active request 'student_semester_list' %}" href="{% url 'student_semester_list' %}">
+                    <i class="fas fa-book"></i> Map Semester with Student
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% active request 'students_subject_list' %}" href="{% url 'students_subject_list' %}">
+                    <i class="fas fa-book"></i> Map Subjects with Student
                 </a>
             </li>
         </ul>

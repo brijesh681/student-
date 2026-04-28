@@ -1,0 +1,228 @@
+{% extends 'main/base2.html' %}
+{% load static %}
+{% load widget_tweaks %}
+{% block content %}
+<style>
+    #example tbody tr:nth-child(odd) { background-color: #FFFFFF; }
+    #example tbody tr:nth-child(even) { background-color: #F9F9F9; }
+
+    .add-email-btn-container {
+        position: fixed;
+        top: 70px;
+        right: 20px;
+        z-index: 1050;
+    }
+
+    .table-container {
+        height: 400px;
+        overflow-y: auto;
+        display: block;
+    }
+
+    .table-container table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+    }
+
+    .table-container thead th,
+    .table-container tfoot th {
+        position: sticky;
+        background-color: #F3F6FB;
+        z-index: 2;
+    }
+
+    .table-container thead th { top: 0; }
+    .table-container tfoot th { bottom: 0; }
+
+    #example thead {
+        background-color: #F3F6FB;
+        color: #0061F3;
+        font-weight: bold;
+    }
+
+    .dataTables_filter { margin-bottom: 25px; }
+
+    .table-bordered {
+        border: 1px solid #e3e6ec;
+        border-radius: 5px;
+    }
+
+    table.dataTable { box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
+
+    table.table-bordered.dataTable th,
+    table.table-bordered.dataTable td {
+        border-left-width: 1px;
+        padding: 10px 18px;
+    }
+
+    table.dataTable thead th {
+        padding: 12px 18px;
+        border-bottom: 1px solid #111;
+    }
+
+    table.table-bordered.dataTable tbody tr:hover {
+        background-color: #f0f8ff;
+    }
+
+    .email-list-container {
+        margin-top: 70px;
+        padding-top: 25px;
+    }
+
+    .container.mt-3.mb-4 {
+        margin-top: 10px;
+        margin-bottom: 20px;
+    }
+
+    .btn-primary:hover, .btn-success:hover { opacity: 0.9; }
+    .btn-success { background-color: #28a745; border-color: #28a745; }
+    .btn-danger { background-color: #dc3545; border-color: #dc3545; }
+    .btn-primary { background-color: #0061F3; border-color: #0061F3; }
+
+    .card {
+        box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+    }
+</style>
+
+<!-- MESSAGES -->
+<div class="container mt-3 mb-4">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<!-- ADD BUTTON -->
+<div class="d-flex justify-content-end align-items-center px-2 add-email-btn-container">
+    <button id="toggleAddEmail" data-toggle="collapse" data-target="#emailFormCollapse" class="btn btn-primary">
+        <i class="fa fa-plus"></i>&nbsp; Add Subject
+    </button>
+</div>
+
+<!-- FORM -->
+<div class="container">
+    <div id="emailFormCollapse" class="collapse mt-3">
+        <div class="card shadow-sm border-0 mb-5">
+            <div class="card-header" style="background-color: #F8F9FA; color: #0061F3;">
+                <h5 class="mb-0"><i class="fa fa-book"></i> Add Subject</h5>
+            </div>
+
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="row g-3">
+                        {% for field in form %}
+                            <div class="col-md-6">
+                                <label class="form-label">{{ field.label }}</label>
+                                {{ field|add_class:"form-control rounded-pill" }}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mt-4">
+                        <button class="btn btn-success px-4 rounded-pill">
+                            <i class="fa fa-check"></i> Submit
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TABLE -->
+<div class="container email-list-container">
+    <div class="card mb-4">
+        <div class="card-header">
+            <div class="p-2">Subject List</div>
+        </div>
+
+        <div class="card-body">
+            <div class="table-container">
+
+                <table class="table table-bordered table-striped align-middle text-center mb-0" id="example">
+
+                    <thead>
+                        <tr>
+                            <th style="text-align: center;color:#0061F3;">S.No</th>
+                            <th style="text-align: center;color:#0061F3;">Subject</th>
+                            <th style="text-align: center;color:#0061F3;">Department</th>
+                            <th style="text-align: center;color:#0061F3;">Course</th>
+                            <th style="text-align: center;color:#0061F3;">Semester</th>
+                            <th style="text-align: center;color:#0061F3;">Marks</th>
+                            <th style="text-align: center;color:#0061F3;">Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for s in subjects %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ s.name }}</td>
+                            <td>{{ s.department.name }}</td>
+                            <td>{{ s.course.name }}</td>
+                            <td>Sem {{ s.semester.semester_number }}</td>
+                            <td>{{ s.max_marks }}</td>
+                            <td>
+                                <a href="{% url 'update_subject' s.id %}" class="btn btn-primary btn-sm">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+
+                                <a href="{% url 'delete_subject' s.id %}" 
+                                   class="btn btn-danger btn-sm"
+                                   onclick="return confirm('Delete Subject?')">
+                                    <i class="fa fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8">No Subjects Found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JS -->
+<script>
+$(document).ready(function () {
+
+    $('#example').DataTable({
+        scrollY: "239px",
+        scrollCollapse: true,
+        paging: true,
+        pageLength: 25,
+        language: {
+            searchPlaceholder: "Search Subject...",
+            search: "",
+        }
+    });
+
+    $(document).on('click', function (e) {
+        var $target = $(e.target);
+        var $formCard = $('#emailFormCollapse');
+        var $button = $('#toggleAddEmail');
+
+        if (!$target.closest('#emailFormCollapse').length && !$target.closest('#toggleAddEmail').length) {
+            if ($formCard.hasClass('show')) {
+                $formCard.collapse('hide');
+            }
+        }
+    });
+
+});
+</script>
+
+{% endblock %}

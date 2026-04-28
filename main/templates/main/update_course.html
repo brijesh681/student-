@@ -1,0 +1,56 @@
+{% extends 'main/base2.html' %}
+{% load widget_tweaks %}
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="card shadow-sm">
+
+        <!-- HEADER -->
+        <div class="card-header bg-light d-flex align-items-center gap-2">
+
+            <!-- BACK BUTTON -->
+            <a href="{% url 'course_list' %}" 
+               class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center"
+               style="width:40px; height:40px;">
+                <i class="fa fa-arrow-left"></i>
+            </a>
+
+            <h5 class="mb-0 text-primary">
+                <i class="fa fa-edit"></i> Update Course
+            </h5>
+
+        </div>
+
+        <!-- BODY -->
+        <div class="card-body">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-4">
+                        <label>Course Name</label>
+                        {{ form.name|add_class:"form-control" }}
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label>Duration (Years)</label>
+                        {{ form.duration|add_class:"form-control" }}
+                    </div>
+
+                </div>
+
+                <button class="btn btn-primary px-4">
+                    <i class="fa fa-check"></i> Update
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

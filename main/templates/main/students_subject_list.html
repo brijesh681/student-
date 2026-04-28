@@ -1,0 +1,278 @@
+{% extends 'main/base2.html' %}
+{% load static %}
+{% load widget_tweaks %}
+{% block content %}
+<style>
+    #example tbody tr:nth-child(odd) { background-color: #FFFFFF; }
+    #example tbody tr:nth-child(even) { background-color: #F9F9F9; }
+
+    .add-email-btn-container {
+        position: fixed;
+        top: 70px;
+        right: 20px;
+        z-index: 1050;
+    }
+
+    .table-container {
+        height: 400px;
+        overflow-y: auto;
+        display: block;
+    }
+
+    .table-container table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+    }
+
+    .table-container thead th {
+        position: sticky;
+        top: 0;
+        background-color: #F3F6FB;
+        z-index: 2;
+    }
+
+    #example thead {
+        background-color: #F3F6FB;
+        color: #0061F3;
+        font-weight: bold;
+    }
+
+    .dataTables_filter { margin-bottom: 25px; }
+
+    .table-bordered {
+        border: 1px solid #e3e6ec;
+        border-radius: 5px;
+    }
+
+    table.dataTable { box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+
+    table.table-bordered.dataTable th,
+    table.table-bordered.dataTable td {
+        padding: 10px 18px;
+    }
+
+    table.table-bordered.dataTable tbody tr:hover {
+        background-color: #f0f8ff;
+    }
+
+    .email-list-container {
+        margin-top: 70px;
+        padding-top: 25px;
+    }
+
+    .btn-primary { background-color: #0061F3; }
+    .btn-success { background-color: #28a745; }
+    .btn-danger { background-color: #dc3545; }
+
+    .card {
+        box-shadow: 0px 4px 6px rgba(0,0,0,0.1);
+    }
+</style>
+
+<!-- MESSAGES -->
+<div class="container mt-3 mb-4">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<!-- ADD BUTTON -->
+<div class="d-flex justify-content-end px-2 add-email-btn-container">
+    <button id="toggleAddEmail" data-toggle="collapse" data-target="#emailFormCollapse" class="btn btn-primary">
+        <i class="fa fa-plus"></i> Assign Subjects
+    </button>
+</div>
+
+<!-- FORM -->
+<div class="container">
+    <div id="emailFormCollapse" class="collapse mt-3">
+        <div class="card mb-5">
+            <div class="card-header text-primary">
+                <i class="fa fa-book"></i> Assign Subjects
+            </div>
+
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="row">
+
+                        <!-- STUDENT SEM -->
+                        <!-- STUDENT -->
+                    <div class="col-md-6 mb-3">
+                        <label>Student</label>
+                        <select name="student" id="student" class="form-control rounded-pill select2">
+                            {% for s in students %}
+                            <option value="{{ s.id }}">{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- SEMESTER -->
+                    <div class="col-md-6 mb-3">
+                        <label>Semester</label>
+                        <select name="semester" id="semester" class="form-control rounded-pill select2">
+                            {% for sem in semesters %}
+                            <option value="{{ sem.id }}">
+                                Sem {{ sem.semester_number }} - {{ sem.batch.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                        <!-- SUBJECT CHECKBOX -->
+                        <div class="col-md-12">
+                            <label>Subjects</label>
+
+                            <select name="subjects" multiple class="form-control select2">
+                                {% for sub in subjects %}
+                                <option value="{{ sub.id }}">
+                                    {{ sub.name }} (Sem {{ sub.semester.semester_number }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                                            </div>
+
+                    <button class="btn btn-success mt-3 rounded-pill px-4">
+                        <i class="fa fa-check"></i> Save
+                    </button>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TABLE -->
+<div class="container email-list-container">
+    <div class="card">
+        <div class="card-header">Student Subject List</div>
+
+        <div class="card-body">
+            <div class="table-container">
+
+                <table class="table table-bordered table-striped text-center" id="example">
+
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Student</th>
+                            <th>Semester</th>
+                            <th>Subject</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for d in data %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ d.student_semester.student }}</td>
+                            <td>Sem {{ d.student_semester.semester.semester_number }}</td>
+                            <td>{{ d.subject.name }}</td>
+                            <td>
+                                <a href="{% url 'update_student_subject' d.id %}" 
+                                   class="btn btn-primary btn-sm"
+                                   onclick="return confirm('Are you Sure For Update?')">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+                                <a href="{% url 'delete_student_subject' d.id %}" 
+                                   class="btn btn-danger btn-sm"
+                                   onclick="return confirm('Delete?')">
+                                    <i class="fa fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5">No Data Found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function () {
+
+    $('#example').DataTable({
+        scrollY: "240px",
+        pageLength: 25,
+        language: {
+            searchPlaceholder: "Search...",
+            search: ""
+        }
+    });
+
+    $(document).on('click', function(e){
+        if (!$(e.target).closest('#emailFormCollapse, #toggleAddEmail').length) {
+            $('#emailFormCollapse').collapse('hide');
+        }
+    });
+
+});
+
+</script>
+<script>
+$(document).ready(function () {
+
+    function loadSubjects() {
+        let student_id = $('#student').val();
+        let semester_id = $('#semester').val();
+
+        if (student_id && semester_id) {
+
+            $.ajax({
+                url: "/get-subjects/",
+                data: {
+                    student_id: student_id,
+                    semester_id: semester_id
+                },
+                success: function(data){
+
+                    let subjectSelect = $('select[name="subjects"]');
+                    subjectSelect.empty();
+
+                    data.forEach(function(sub){
+                        subjectSelect.append(
+                            `<option value="${sub.id}">
+                                ${sub.name} (Sem ${sub.semester__semester_number})
+                            </option>`
+                        );
+                    });
+
+                }
+            });
+        }
+    }
+
+    // 🔥 trigger on change
+    $('#student, #semester').change(function(){
+        loadSubjects();
+    });
+
+});
+</script>
+<script>
+$(document).ready(function () {
+
+    $('.select2').select2({
+        placeholder: "Search here...",
+        allowClear: true,
+        width: '100%'
+    });
+
+});
+</script>
+{% endblock %}

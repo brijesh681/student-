@@ -47,16 +47,38 @@ class SubjectMasterForm(forms.ModelForm):
         return name
 
 
+class SchoolForm(forms.ModelForm):
+    class Meta:
+        model = Schoolname
+        fields = '__all__'
+
+
+class DepartmentForm(forms.ModelForm):
+    class Meta:
+        model = Department
+        fields = '__all__'
+
+
+class CourseForm(forms.ModelForm):
+    class Meta:
+        model = Course
+        fields = '__all__'
+
+
 class BatchForm(forms.ModelForm):
     class Meta:
         model = Batch
-        fields = ["name"]
+        fields = '__all__'
 
 
+class SemesterForm(forms.ModelForm):
+    class Meta:
+        model = Semester
+        fields = '__all__'
 class StudentForm(forms.ModelForm):
     class Meta:
         model = Student
-        fields = ["roll_no", "name", "email", "batch"]
+        fields = '__all__'
 
 
 class StudentSubjectForm(forms.ModelForm):
@@ -72,3 +94,19 @@ class InternalquestionForm(forms.ModelForm):
     class Meta:
         model = InternalquestionList
         exclude = ['subject', 'subsubject']
+
+
+class SubjectForm(forms.ModelForm):
+    class Meta:
+        model = Subjects
+        fields = '__all__'
+
+
+class StudentSubjectForm(forms.ModelForm):
+    class Meta:
+        model = StudentSubjects
+        fields = ['student_semester'] 
+class StudentSemesterForm(forms.ModelForm):
+    class Meta:
+        model = StudentSemester
+        fields = '__all__'

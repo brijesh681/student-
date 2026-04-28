@@ -36,7 +36,7 @@ urlpatterns = [
     path("delete-email/<int:email_id>/", views.delete_email, name="delete_email"),
     path("subjects/", views.add_subject, name="subject_list"),
     path("subjects/delete/<int:id>/", views.delete_subject, name="delete_subject"),
-    path("batches/", views.batch_list_and_add, name="batch_list_and_add"),
+    path("batches-list/", views.batch_list_and_add, name="batch_list_and_add"),
     path("delete_batch/<int:batch_id>/", views.delete_batch, name="delete_batch"),
     path("students/", views.student_list_add_view, name="student_list_add"),
     path("students/delete/<int:pk>/", views.delete_student, name="delete_student"),
@@ -67,6 +67,47 @@ urlpatterns = [
     path('preview/', views.preview_questions, name='preview_questions'),
     path('generate-pdf/', views.generate_pdf, name='generate_pdf'),
     path("", views.home, name="home"),  #
+
+
+    #-------------new urls------------------------
+
+    path('schools/', views.school_list, name='school_list'),
+    path('update-school/<int:id>/', views.update_school, name='update_school'),
+    path('delete-school/<int:id>/', views.delete_school, name='delete_school'),
+
+    path('load-departments/', views.load_departments, name='load_departments'),
+
+    path('departments/', views.department_list, name='department_list'),
+    path('update-department/<int:id>/', views.update_department, name='update_department'),
+    path('delete-department/<int:id>/', views.delete_department, name='delete_department'),
+
+    path('courses/', views.course_list, name='course_list'),
+    path('update-course/<int:id>/', views.update_course, name='update_course'),
+    path('delete-course/<int:id>/', views.delete_course, name='delete_course'),
+
+    path('batches/', views.batch_list, name='batch_list'),
+    path('update-batch/<int:id>/', views.update_batch, name='update_batch'),
+    path('delete-batch/<int:id>/', views.delete_batch, name='delete_batch'),
+
+    path('semesters/', views.semester_list, name='semester_list'),
+    path('update-semester/<int:id>/', views.update_semester, name='update_semester'),
+    path('delete-semester/<int:id>/', views.delete_semester, name='delete_semester'),
+
+    path('subject/', views.subject_list, name='subjects_list'),
+    path('update-subject/<int:id>/', views.update_subject, name='update_subject'),
+    path('delete-subject/<int:id>/', views.delete_subject, name='delete_subject'),
+
+    path('student-subjects-list/', views.students_subject_list, name='students_subject_list'),
+    path('update-student-subject/<int:pk>/', views.update_student_subject, name='update_student_subject'),
+    path('delete-student-subject/<int:pk>/', views.delete_student_subject, name='delete_student_subject'),
+
+
+
+    path('student-semesters/', views.student_semester_list, name='student_semester_list'),
+    path('update-student-semester/<int:id>/', views.update_student_semester, name='update_student_semester'),
+    path('delete-student-semester/<int:id>/', views.delete_student_semester, name='delete_student_semester'),
+
+    path('get-subjects/', views.get_filtered_subjects, name='get_filtered_subjects'),
 ]
 # Serve media files in development
 if settings.DEBUG:
