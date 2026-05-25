@@ -18,6 +18,8 @@ class ProfileForm(forms.ModelForm):
             "first_name": forms.TextInput(attrs={"class": "form-control rounded-pill"}),
             "last_name": forms.TextInput(attrs={"class": "form-control rounded-pill"}),
         }
+
+
 class UserRegisterForm(UserCreationForm):
     email = forms.EmailField(required=True)
 
@@ -110,3 +112,57 @@ class StudentSemesterForm(forms.ModelForm):
     class Meta:
         model = StudentSemester
         fields = '__all__'
+
+
+from django import forms
+from .models import Marks, Subjects, StudentSubjects
+
+
+class MarksForm(forms.ModelForm):
+
+    class Meta:
+        model = Marks
+
+        fields = ['student', 'subject', 'marks']
+
+        widgets = {
+
+            'student': forms.Select(
+                attrs={
+                    'class': 'form-select rounded-pill'
+                }
+            ),
+
+            'subject': forms.Select(
+                attrs={
+                    'class': 'form-select rounded-pill'
+                }
+            ),
+
+            'marks': forms.NumberInput(
+                attrs={
+                    'class': 'form-control rounded-pill',
+                    'placeholder': 'Enter Marks'
+                }
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+
+        student_id = kwargs.pop('student_id', None)
+
+        super().__init__(*args, **kwargs)
+
+        # Initially empty
+        self.fields['subject'].queryset = Subjects.objects.none()
+
+        # Load mapped subjects
+        if student_id:
+
+            mapped_subjects = StudentSubjects.objects.filter(
+                student_semester__student_id=student_id
+            ).values_list('subject_id', flat=True)
+
+            self.fields['subject'].queryset = Subjects.objects.filter(
+                id__in=mapped_subjects
+            )

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <style>
+
+        @page {
+            size: A4 landscape;
+            margin: 10px;
+        }
+
+        body{
+            font-family: Arial, sans-serif;
+            color:#222;
+        }
+
+        .card{
+            border:1px solid #dcdcdc;
+            border-radius:10px;
+            margin-bottom:25px;
+            overflow:hidden;
+        }
+
+        .header-blue{
+            background:#0d6efd;
+            color:white;
+            padding:16px 22px;
+            font-size:30px;
+            font-weight:bold;
+        }
+
+        .header-green{
+            background:#198754;
+            color:white;
+            padding:16px 22px;
+            font-size:26px;
+            font-weight:bold;
+        }
+
+        /* STUDENT SECTION */
+
+        .student-section{
+            padding:20px;
+        }
+
+        .student-table{
+            width:100%;
+            border-collapse:collapse;
+        }
+
+        .student-table td{
+            vertical-align:middle;
+        }
+
+        /* PHOTO */
+
+        .student-image{
+            width:140px;
+            height:140px;
+            border-radius:50%;
+            object-fit:cover;
+            border:4px solid #f1f1f1;
+        }
+
+        /* DETAILS */
+
+        .student-details{
+            padding-left:20px;
+        }
+
+        .student-name{
+            font-size:28px;
+            font-weight:bold;
+            margin-bottom:18px;
+        }
+
+        .detail-row{
+            margin-bottom:12px;
+            font-size:20px;
+        }
+
+        .detail-row strong{
+            font-weight:bold;
+        }
+
+        .right-details{
+            padding-left:40px;
+        }
+
+        /* RESULT SECTION */
+
+        .result-section{
+            padding:20px;
+        }
+
+        table.result-table{
+            width:100%;
+            border-collapse:collapse;
+        }
+
+        .result-table th{
+            background:#212529;
+            color:white;
+            padding:14px;
+            border:1px solid #ccc;
+            font-size:18px;
+        }
+
+        .result-table td{
+            padding:14px;
+            border:1px solid #ccc;
+            text-align:center;
+            font-size:17px;
+        }
+
+        .total-row{
+            background:#cfe2ff;
+            font-weight:bold;
+        }
+
+        .percentage-row{
+            background:#d1e7dd;
+            font-weight:bold;
+        }
+
+        .pass{
+            background:#198754;
+            color:white;
+            padding:5px 12px;
+            border-radius:5px;
+            font-weight:bold;
+        }
+
+        .fail{
+            background:#dc3545;
+            color:white;
+            padding:5px 12px;
+            border-radius:5px;
+            font-weight:bold;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- TOP CARD -->
+
+    <div class="card">
+
+        <div class="header-blue">
+            🎓 Semester Result
+        </div>
+
+        <div class="student-section">
+
+            <table class="student-table">
+
+                <tr>
+
+                    <!-- PHOTO -->
+
+                    <td width="170">
+
+                        {% if student.photo %}
+
+                            <img src="{{ student.photo.url }}"
+                                 class="student-image">
+
+                        {% endif %}
+
+                    </td>
+
+                    <!-- LEFT DETAILS -->
+
+                    <td class="student-details">
+
+                        <div class="detail-row">
+                            <strong>Name :</strong>
+                            {{ student.name }}
+                        </div>
+
+                        <div class="detail-row">
+                            <strong>Department :</strong>
+                            {{ student.department }}
+                        </div>
+
+                    </td>
+
+                    <!-- RIGHT DETAILS -->
+
+                    <td width="280" class="right-details">
+
+                        <div class="detail-row">
+                            <strong>Roll No :</strong>
+                            {{ student.roll_no }}
+                        </div>
+
+                        <div class="detail-row">
+                            <strong>Course :</strong>
+                            {{ student.course }}
+                        </div>
+
+                    </td>
+
+                </tr>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- RESULT CARD -->
+
+    <div class="card">
+
+        <div class="header-green">
+            Result Semester {{ semester.semester_number }}
+        </div>
+
+        <div class="result-section">
+
+            <table class="result-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Sr No.</th>
+                        <th>Subject</th>
+                        <th>Max Marks</th>
+                        <th>Obtained Marks</th>
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for item in result_data %}
+
+                    <tr>
+
+                        <td>
+                            {{ forloop.counter }}
+                        </td>
+
+                        <td>
+                            {{ item.subject }}
+                        </td>
+
+                        <td>
+                            {{ item.max_marks }}
+                        </td>
+
+                        <td>
+                            {{ item.marks }}
+                        </td>
+
+                        <td>
+
+                            {% if item.status == 'Pass' %}
+
+                                <span class="pass">
+                                    Pass
+                                </span>
+
+                            {% else %}
+
+                                <span class="fail">
+                                    Fail
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                    <!-- TOTAL -->
+
+                    <tr class="total-row">
+
+                        <td colspan="2">
+                            Total
+                        </td>
+
+                        <td>
+                            {{ total_marks }}
+                        </td>
+
+                        <td>
+                            {{ obtained_marks }}
+                        </td>
+
+                        <td>
+                            -
+                        </td>
+
+                    </tr>
+
+                    <!-- PERCENTAGE -->
+
+                    <tr class="percentage-row">
+
+                        <td colspan="4">
+                            Percentage
+                        </td>
+
+                        <td>
+                            {{ percentage }}%
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>

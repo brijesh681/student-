@@ -2,6 +2,7 @@ import csv
 import os
 import tempfile
 import openpyxl
+from django.shortcuts import render, get_object_or_404, redirect
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -22,7 +23,11 @@ from .forms import UserRegisterForm
 from .models import *
 from .models import Batch, OTPVerification, Student, StudentSubject
 from .utils import send_otp_email
-
+from django.shortcuts import render
+from django.http import HttpResponse
+from django.template.loader import render_to_string
+import json
+from weasyprint import HTML
 # Your credentials JSON file path
 
 
@@ -33,6 +38,12 @@ SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 @login_required
 def profile_view(request):
     user = request.user
+    if user:
+        try:
+            student=Student.objects.get(email=request.user.email)
+        except:
+            student=None
+        
     if request.method == "POST":
         form = ProfileForm(request.POST, instance=user)
         if form.is_valid():
@@ -44,7 +55,7 @@ def profile_view(request):
     else:
         form = ProfileForm(instance=user)
 
-    return render(request, "main/profile.html", {"form": form})
+    return render(request, "main/profile.html", {"form": form,"student":student})
 
 
 def validate_email_backend(email):
@@ -196,7 +207,13 @@ def validate_roll_no(request):
 
 def otp_verification(request, roll_no):
     student = get_object_or_404(Student, roll_no=roll_no)
-
+    semesters = StudentSemester.objects.filter(
+            student=student
+        ).select_related(
+            "semester"
+        ).order_by(
+            "semester__semester_number"
+        )
     if request.method == "POST":
         entered_otp = request.POST.get("otp")
         otp_obj = (
@@ -207,13 +224,10 @@ def otp_verification(request, roll_no):
 
         if otp_obj and not otp_obj.is_expired() and str(otp_obj.otp) == entered_otp:
             # OTP is valid
-            subjects = StudentSubject.objects.filter(student=student).select_related(
-                "subject"
-            )
             return render(
                 request,
                 "main/student_dashboard.html",
-                {"student": student, "subjects": subjects},
+                {"student": student,"semesters":semesters},
             )
         else:
             return render(
@@ -224,32 +238,49 @@ def otp_verification(request, roll_no):
 
     return render(request, "main/otp_verification.html", {"roll_no": roll_no})
 
-
 def student_dashboard(request, roll_no):
-    student = get_object_or_404(Student, roll_no=roll_no)
-    if request.method == "GET":
-        otp_obj = (
-            OTPVerification.objects.filter(student=student)
-            .order_by("-generated_at")
-            .first()
-        )
-        if otp_obj and not otp_obj.is_expired():
-            # OTP is valid
-            subjects = StudentSubject.objects.filter(student=student).select_related(
-                "subject"
-            )
-            return render(
-                request,
-                "main/student_dashboard.html",
-                {"student": student, "subjects": subjects},
-            )
-        else:
-            return render(
-                request,
-                "main/student_login.html",
-                {"roll_no": roll_no, "error": "expired Session."},
-            )
+    student = get_object_or_404(
+        Student,
+        roll_no=roll_no
+    )
 
+    otp_obj = (
+        OTPVerification.objects.filter(
+            student=student
+        )
+        .order_by("-generated_at")
+        .first()
+    )
+
+    if not otp_obj or otp_obj.is_expired():
+
+        return render(
+            request,
+            "main/student_login.html",
+            {
+                "roll_no": roll_no,
+                "error": "Expired Session."
+            },
+        )
+
+    semesters = StudentSemester.objects.filter(
+        student=student
+    ).select_related(
+        "semester"
+    ).order_by(
+        "semester__semester_number"
+    )
+
+    context = {
+        "student": student,
+        "semesters": semesters,
+    }
+
+    return render(
+        request,
+        "main/student_dashboard.html",
+        context,
+    )
 
 def resend_otp(request, roll_no):
     student = get_object_or_404(Student, roll_no=roll_no)
@@ -1637,13 +1668,6 @@ def preview_questions(request):
 
     return HttpResponse("Invalid request", status=400)
 
-from django.shortcuts import render
-from django.http import HttpResponse
-from django.template.loader import render_to_string
-import json
-from weasyprint import HTML
-
-
 def generate_pdf(request):
     if request.method != 'POST':
         messages.error(request, "Method not allowed")
@@ -1682,7 +1706,6 @@ def generate_pdf(request):
         num_parts = int(request.POST.get('num_parts', 1))
         # Get subject name
         subject_name = SubjectMaster.objects.get(id=subject_id).name if subject_id else 'Selected Questions'
-        print(exam_date)
         # Build context for template
         context = {
             'questions': questions,
@@ -2477,3 +2500,275 @@ def get_filtered_subjects(request):
             course=student.course
         ).values('id', 'name', 'semester__semester_number')
     return JsonResponse(list(subjects), safe=False)
+
+
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from .models import Marks
+from .forms import MarksForm
+
+
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from .models import Marks
+from .forms import MarksForm
+
+
+def marks_list(request):
+
+    marks_data = Marks.objects.select_related(
+        'student',
+        'subject'
+    ).all()
+
+    form = MarksForm()
+
+    if request.method == 'POST':
+
+        student_id = request.POST.get('student')
+        subject_id = request.POST.get('subject')
+
+        form = MarksForm(
+            request.POST,
+            student_id=student_id
+        )
+
+        # Duplicate Check
+        already_exists = Marks.objects.filter(
+            student_id=student_id,
+            subject_id=subject_id
+        ).exists()
+
+        if already_exists:
+
+            messages.warning(
+                request,
+                "This student's marks for this subject already exist."
+            )
+
+        elif form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                "Marks Added Successfully"
+            )
+
+            return redirect('marks_list')
+
+    context = {
+        'marks_data': marks_data,
+        'form': form
+    }
+
+    return render(
+        request,
+        'main/marks_list.html',
+        context
+    )
+
+
+def marks_update(request, pk):
+
+    marks = get_object_or_404(Marks, id=pk)
+
+    form = MarksForm(instance=marks)
+
+    if request.method == 'POST':
+
+        form = MarksForm(request.POST, instance=marks)
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(request, "Marks Updated Successfully")
+            return redirect('marks_list')
+
+    context = {
+        'form': form
+    }
+
+    return render(request, 'main/marks_update.html', context)
+
+
+def marks_delete(request, pk):
+
+    marks = get_object_or_404(Marks, id=pk)
+
+    marks.delete()
+
+    messages.success(request, "Marks Deleted Successfully")
+
+    return redirect('marks_list')
+
+
+
+
+from django.http import JsonResponse
+
+def load_subjects(request):
+
+    student_id = request.GET.get('student_id')
+
+    subjects = StudentSubjects.objects.filter(
+        student_semester__student_id=student_id
+    ).select_related('subject')
+
+    data = []
+
+    for s in subjects:
+
+        data.append({
+            'id': s.subject.id,
+            'name': s.subject.name
+        })
+
+    return JsonResponse(data, safe=False)
+
+def semester_result(request, semester_id, roll_no):
+
+    student = get_object_or_404(
+        Student,
+        roll_no=roll_no
+    )
+
+    subjects = StudentSubjects.objects.filter(
+        student_semester__student=student,
+        student_semester__semester_id=semester_id
+    ).select_related('subject')
+
+    result_data = []
+
+    total_marks = 0
+    obtained_marks = 0
+
+    for item in subjects:
+
+        mark_obj = Marks.objects.filter(
+            student=student,
+            subject=item.subject
+        ).first()
+
+        marks = 0
+
+        if mark_obj and mark_obj.marks is not None:
+            marks = mark_obj.marks
+
+        total_marks += item.subject.max_marks
+        obtained_marks += marks
+
+        result_data.append({
+            'subject': item.subject.name,
+            'max_marks': item.subject.max_marks,
+            'marks': marks,
+        })
+
+    percentage = 0
+
+    if total_marks > 0:
+        percentage = (obtained_marks / total_marks) * 100
+    semester = Semester.objects.get(id=semester_id)
+    context = {
+        'student': student,
+        'semester': semester,
+        'result_data': result_data,
+        'total_marks': total_marks,
+        'obtained_marks': obtained_marks,
+        'percentage': round(percentage, 2)
+    }
+
+    return render(
+        request,
+        'main/semester_result.html',
+        context
+    )
+
+from django.template.loader import render_to_string
+from django.http import HttpResponse
+
+
+def download_result_pdf(request, semester_id, roll_no):
+
+    student = get_object_or_404(
+        Student,
+        roll_no=roll_no
+    )
+
+    semester = Semester.objects.get(
+        id=semester_id
+    )
+
+    subjects = StudentSubjects.objects.filter(
+        student_semester__student=student,
+        student_semester__semester_id=semester_id
+    ).select_related('subject')
+
+    result_data = []
+
+    total_marks = 0
+    obtained_marks = 0
+
+    for item in subjects:
+
+        mark_obj = Marks.objects.filter(
+            student=student,
+            subject=item.subject
+        ).first()
+
+        marks = 0
+
+        if mark_obj and mark_obj.marks:
+            marks = mark_obj.marks
+
+        total_marks += item.subject.max_marks
+        obtained_marks += marks
+
+        result_data.append({
+            'subject': item.subject.name,
+            'max_marks': item.subject.max_marks,
+            'marks': marks,
+            'status': 'Pass' if marks >= 33 else 'Fail'
+        })
+
+    percentage = 0
+
+    if total_marks > 0:
+
+        percentage = (
+            obtained_marks / total_marks
+        ) * 100
+
+    html_string = render_to_string(
+
+        'main/result_pdf.html',
+
+        {
+            'student': student,
+            'semester': semester,
+            'result_data': result_data,
+            'total_marks': total_marks,
+            'obtained_marks': obtained_marks,
+            'percentage': round(percentage, 2)
+        }
+
+    )
+
+    html = HTML(
+        string=html_string,
+        base_url=request.build_absolute_uri('/')
+    )
+
+    response = HttpResponse(
+        content_type='application/pdf'
+    )
+
+    response[
+        'Content-Disposition'
+    ] = f'attachment; filename="Result_{student.roll_no}.pdf"'
+
+    html.write_pdf(response)
+
+    return response

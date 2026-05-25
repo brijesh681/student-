@@ -4,44 +4,80 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<h2>Welcome, {{ student.name }}</h2>
-<h4>Your Subject Internal PDFs:</h4>
-<div id="subjectList">
-    <table class="table table-bordered table-striped align-middle text-center">
-        <thead >
-            <tr>
-                <th style="text-align: center;color:#0061F3;">Roll No.</th>
-                <th style="text-align: center;color:#0061F3;">Name</th>
-                <th style="text-align: center;color:#0061F3;">Subject</th>
-                <th style="text-align: center;color:#0061F3;">PDF</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in subjects %}
-            <tr>
-                <td>{{ item.student.roll_no }}</td>
-                <td>{{ item.student.name }}</td>
-                <td>{{ item.subject.name }}</td>
-                <td>
-                    {% if item.pdf_url %}
-                        <a href="{{ item.pdf_url }}" target="_blank" >
-                            <img src="{% static 'images/sheet.png' %}" alt="PDF" style="width: 30px; height: 30px; margin-right: 5px;"/><i class="fa fa-eye"></i>
-                        </a>
-                    {% else %}
-                        <span class="text-muted">
-                            <img src="{% static 'images/documents.png' %}" style="width: 30px; height: 30px; margin-right: 5px;"/>Empty
-                        </span>
-                        <!-- Add PDF Upload Button -->
-                    {% endif %}
-                </td>
-                
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="6" class="text-center">No records found.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+
+<div class="container mt-4">
+
+    <h3 class="mb-4">
+        Welcome, {{ student.name }}
+    </h3>
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">My Results</h5>
+        </div>
+
+        <div class="card-body">
+
+            <table class="table table-bordered table-hover text-center">
+
+                <thead class="table-light">
+
+                    <tr>
+                        <th>Sr No.</th>
+                        <th>Semester</th>
+                        <th>View</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for item in semesters %}
+
+                    <tr>
+
+                        <td>
+                            {{ forloop.counter }}
+                        </td>
+
+                        <td>
+                            Semester {{ item.semester.semester_number }}
+                        </td>
+
+                        <td>
+<a href="{% url 'semester_result' item.semester.id student.roll_no %}"
+   class="btn btn-success btn-sm rounded-pill">
+
+    View Result
+
+</a>
+                            
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="3">
+                            No Semester Assigned
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
 </div>
+
 {% endblock %}

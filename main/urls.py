@@ -108,6 +108,26 @@ urlpatterns = [
     path('delete-student-semester/<int:id>/', views.delete_student_semester, name='delete_student_semester'),
 
     path('get-subjects/', views.get_filtered_subjects, name='get_filtered_subjects'),
+    path('marks/', views.marks_list, name='marks_list'),
+
+    path('marks/update/<int:pk>/',
+        views.marks_update,
+        name='marks_update'),
+
+    path('marks/delete/<int:pk>/',
+        views.marks_delete,
+        name='marks_delete'),
+    path('ajax/load-subjects/',views.load_subjects,name='ajax_load_subjects'),
+    path(
+    'semester-result/<int:semester_id>/<str:roll_no>/',
+    views.semester_result,
+    name='semester_result'
+),
+    path(
+    'download-result-pdf/<int:semester_id>/<str:roll_no>/',
+    views.download_result_pdf,
+    name='download_result_pdf'
+),
 ]
 # Serve media files in development
 if settings.DEBUG:

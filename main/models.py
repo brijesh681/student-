@@ -51,6 +51,8 @@ class Student(models.Model):
     email = models.EmailField(blank=True, null=True)
     batch = models.ForeignKey(Batch, on_delete=models.SET_NULL, null=True, blank=True)
     department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True)
+    # Student Photo
+    photo = models.ImageField(upload_to='student_photos/',null=True,blank=True)
     course= models.ForeignKey(Course, on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -88,13 +90,19 @@ class StudentSubjects(models.Model):
         ]
     
 class Marks(models.Model):
+
     student = models.ForeignKey(Student, on_delete=models.CASCADE)
     subject = models.ForeignKey(Subjects, on_delete=models.CASCADE)
     marks = models.IntegerField(null=True, blank=True)
-
-
     def __str__(self):
         return f"{self.student} - {self.subject}"
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student', 'subject'],
+                name='unique_student_subject_marks'
+            )
+        ]
     
 # 3. SubjectMaster model (subject list)
 class SubjectMaster(models.Model):

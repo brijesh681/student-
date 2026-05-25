@@ -1,0 +1,63 @@
+{% extends 'main/base2.html' %}
+
+{% block content %}
+{% if messages %}
+
+    {% for message in messages %}
+
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+
+            {{ message }}
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+
+        </div>
+
+    {% endfor %}
+
+{% endif %}
+<div class="container mt-4">
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-warning">
+            <h5>Update Marks</h5>
+        </div>
+
+        <div class="card-body">
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    {{ form.student.label_tag }}
+                    {{ form.student }}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.subject.label_tag }}
+                    {{ form.subject }}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.marks.label_tag }}
+                    {{ form.marks }}
+                </div>
+
+                <button class="btn btn-success rounded-pill">
+                    Update Marks
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
